@@ -1,6 +1,14 @@
 # Work status
 
-## Current snapshot — 2026-11-26, release 1.2.5
+## Current snapshot — 2026-11-29, release 1.2.6
+
+- Version 1.2.6 fixes a Standard public-search fault under Runic Dome, where hidden-move stand-ins ignored the Spire
+  Shield and Spire Spear move cycles, and adds a closed `fault_class` to redacted search faults (PR #134). Rules IDs
+  remain Standard v9, M10 (and Gym66) v6 and M9 v7. Frozen fingerprints, replay digests and Heart pins are unchanged.
+  See the [1.2.6 release notes](releases/v1.2.6.md) and [CHANGES](../CHANGES.md).
+- The tag, the post-merge build packet and the published artifact identities follow the release merge.
+
+## Snapshot — 2026-11-26, release 1.2.5
 
 - Version 1.2.5 adds the `tiered_verbs` native playout rule, which keeps potions out of sampled
   playouts, plus gold and held potions in playout summaries (PR #132). Rules IDs remain Standard v9,

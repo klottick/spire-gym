@@ -5,6 +5,16 @@ entries are retained in [observation vocabulary history](docs/observation-vocabu
 
 ## Unreleased
 
+No changes yet.
+
+## 1.2.6 — effective at the commit tagged v1.2.6
+
+See the [1.2.6 release notes](docs/releases/v1.2.6.md).
+
+- Set the project and Python package version to `1.2.6`. The version bump
+  changes the build digests because `Cargo.toml`, `Cargo.lock` and
+  `pyproject.toml` are digest inputs. The `build_info()` keys, fingerprints
+  and replay digests remain unchanged.
 - Fixed (spire-3zm): Standard public search on a Runic Dome root could hand out redrawn worlds that the engine rejects.
   When an enemy drops to 0 HP during its own move under hidden intents, the search records a fixed public stand-in for
   that move. The stand-in was the species' first attack, whatever its position in the move cycle. For Spire Spear (killed
