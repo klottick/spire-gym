@@ -1477,7 +1477,12 @@ impl Combat {
             stasis:self.state.stasis.iter().map(|(orb,card)|card.full().map(|live|super::view::StasisCardView{orb:orb.clone(),card:super::view::live_card_view(&self.state,live)}).ok_or(crate::run::RunError::InvalidAction)).collect::<Result<Vec<_>,_>>()?,
             player: super::view::full_player(&self.state)?, enemies: super::view::full_enemies(&self.state,public_rules.hide_intents),
             inventory: self.state.item_context.as_ref().map(|items| super::view::CombatInventoryView {
-                relic_counters:crate::items::visible_counters(items.counters()),relics: items.relics().to_vec(), potions: items.potions().to_vec() }),
+                relic_counters: if items.complete_items() {
+                    crate::items::standard_visible_counters(items.relics(), items.counters())
+                } else {
+                    crate::items::visible_counters(items.counters())
+                },
+                relics: items.relics().to_vec(), potions: items.potions().to_vec() }),
             character: super::view::CharacterCombatView { stance: self.state.character.stance,
                 orbs: self.state.character.orb_slots.iter().map(|orb|orb.map(|orb|orb.kind)).collect(),
                 orb_dark_damage:self.state.character.orb_slots.iter().map(|orb|orb.and_then(|orb|orb.dark_damage)).collect(), focus: self.state.character.focus },

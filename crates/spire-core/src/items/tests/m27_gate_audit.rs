@@ -1078,11 +1078,11 @@ fn m27_single_item_owners() {
         let combat_inventory = first.combat.as_ref().unwrap().inventory.as_ref().unwrap();
         assert_eq!(combat_inventory.potions, [None, Some(PotionId::SmokeBomb), Some(PotionId::FirePotion)]);
         assert_eq!(crate::items::visible_counters(live_items.counters()), accepted_counter_view,
-            "{character:?}: accepted visible counter projection omits Pen Nib");
-        assert_eq!(combat_inventory.relic_counters, accepted_counter_view,
-            "{character:?}: CombatPublic keeps the accepted visible counter projection");
-        assert_eq!(first.player.relic_counters, accepted_counter_view,
-            "{character:?}: PublicPlayer keeps the accepted visible counter projection");
+            "{character:?}: legacy visible counter projection still omits Pen Nib");
+        assert_eq!(combat_inventory.relic_counters, complete_pen_nib_view,
+            "{character:?}: Complete CombatPublic publishes Standard visible counters including Pen Nib");
+        assert_eq!(first.player.relic_counters, complete_pen_nib_view,
+            "{character:?}: Complete PublicPlayer publishes Standard visible counters including Pen Nib");
         assert_eq!(combat_inventory.relics, live_items.relics(), "{character:?}: public combat view projects combat-owned relics");
         assert_eq!(first.player.potions, combat_inventory.potions, "{character:?}: decision projects combat-owned potion slots");
         assert_eq!(first.player.relic_counters, combat_inventory.relic_counters,
@@ -1119,8 +1119,8 @@ fn m27_single_item_owners() {
         let settled_first = run.decision().unwrap();
         let settled_second = run.decision().unwrap();
         assert_eq!(settled_second, settled_first, "{character:?}: a public decision read does not settle again");
-        assert_eq!(settled_first.player.relic_counters, accepted_counter_view,
-            "{character:?}: RunState public view retains the accepted counter projection");
+        assert_eq!(settled_first.player.relic_counters, complete_pen_nib_view,
+            "{character:?}: Complete RunState public view publishes Standard visible counters");
         assert_eq!(run.state().relic_counters.get(&RelicId::PenNib), Some(&5));
         assert_eq!(run.state().combat_progress.settled, 1);
 
@@ -1137,9 +1137,9 @@ fn m27_single_item_owners() {
         assert_eq!(crate::items::complete_counter_view(next_items.counters()), complete_pen_nib_view,
             "{character:?}: complete owner view includes Pen Nib after next entry");
         assert_eq!(crate::items::visible_counters(next_items.counters()), accepted_counter_view,
-            "{character:?}: accepted visible projection still omits Pen Nib after next entry");
-        assert_eq!(next_inventory.relic_counters, accepted_counter_view);
-        assert_eq!(next.player.relic_counters, accepted_counter_view);
+            "{character:?}: legacy visible projection still omits Pen Nib after next entry");
+        assert_eq!(next_inventory.relic_counters, complete_pen_nib_view);
+        assert_eq!(next.player.relic_counters, complete_pen_nib_view);
         assert_eq!(next_inventory.potions, [None, None, Some(PotionId::FirePotion)]);
         assert_eq!(run.decision().unwrap(), next, "{character:?}: rereading the next public decision leaves the counter unchanged");
         assert_eq!((run.state().combat_progress.entered, run.state().combat_progress.settled), (2, 1),

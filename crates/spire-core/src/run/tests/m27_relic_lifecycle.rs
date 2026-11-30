@@ -302,6 +302,80 @@ fn m27_complete_counter_view() {
 }
 
 #[test]
+fn dtm_standard_visible_counters_publishes_all_18_with_defaults_and_hides_others() {
+    let owned = vec![
+        RelicId::NeowsLament, RelicId::Inserter, RelicId::AncientTeaSet, RelicId::HappyFlower,
+        RelicId::MawBank, RelicId::Nunchaku, RelicId::Omamori, RelicId::PenNib,
+        RelicId::TinyChest, RelicId::InkBottle, RelicId::Matryoshka, RelicId::Sundial,
+        RelicId::Girya, RelicId::IncenseBurner, RelicId::LizardTail, RelicId::WingBoots,
+        RelicId::Circlet, RelicId::NlothsHungryFace,
+        // Excluded Groups C/D and hidden/non-counter relics:
+        RelicId::DuVuDoll, RelicId::Kunai, RelicId::Shuriken, RelicId::OrnamentalFan,
+        RelicId::LetterOpener, RelicId::VelvetChoker, RelicId::Pocketwatch, RelicId::HornCleat,
+        RelicId::CaptainsWheel, RelicId::StoneCalendar, RelicId::Anchor, RelicId::CentennialPuzzle,
+        RelicId::FossilizedHelix, RelicId::OrangePellets, RelicId::ArtOfWar, RelicId::Necronomicon,
+        RelicId::StrangeSpoon, RelicId::RedSkull, RelicId::SelfFormingClay, RelicId::CeramicFish,
+        RelicId::RedCirclet, RelicId::BurningBlood,
+    ];
+    // Absent keys for newly equipped or unused relics default to 0 (Circlet defaults to 1).
+    let sparse = BTreeMap::from([
+        (RelicId::NeowsLament, 3),
+        (RelicId::Omamori, 2),
+        (RelicId::Matryoshka, 2),
+        (RelicId::WingBoots, 3),
+        // Stray key for non-visible relic must stay hidden:
+        (RelicId::CeramicFish, 4),
+    ]);
+    let view = crate::items::standard_visible_counters(&owned, &sparse);
+    assert_eq!(view, vec![
+        crate::items::RelicCounterView { relic: RelicId::NeowsLament, value: 3 },
+        crate::items::RelicCounterView { relic: RelicId::Inserter, value: 0 },
+        crate::items::RelicCounterView { relic: RelicId::AncientTeaSet, value: 0 },
+        crate::items::RelicCounterView { relic: RelicId::HappyFlower, value: 0 },
+        crate::items::RelicCounterView { relic: RelicId::MawBank, value: 0 },
+        crate::items::RelicCounterView { relic: RelicId::Nunchaku, value: 0 },
+        crate::items::RelicCounterView { relic: RelicId::Omamori, value: 2 },
+        crate::items::RelicCounterView { relic: RelicId::PenNib, value: 0 },
+        crate::items::RelicCounterView { relic: RelicId::TinyChest, value: 0 },
+        crate::items::RelicCounterView { relic: RelicId::InkBottle, value: 0 },
+        crate::items::RelicCounterView { relic: RelicId::Matryoshka, value: 2 },
+        crate::items::RelicCounterView { relic: RelicId::Sundial, value: 0 },
+        crate::items::RelicCounterView { relic: RelicId::Girya, value: 0 },
+        crate::items::RelicCounterView { relic: RelicId::IncenseBurner, value: 0 },
+        crate::items::RelicCounterView { relic: RelicId::LizardTail, value: 0 },
+        crate::items::RelicCounterView { relic: RelicId::WingBoots, value: 3 },
+        crate::items::RelicCounterView { relic: RelicId::Circlet, value: 1 },
+        crate::items::RelicCounterView { relic: RelicId::NlothsHungryFace, value: 0 },
+    ]);
+    // Unowned relic with a stray counter entry is not published.
+    let unowned_counters = BTreeMap::from([(RelicId::PenNib, 7), (RelicId::NeowsLament, -2)]);
+    assert_eq!(
+        crate::items::standard_visible_counters(&[RelicId::NeowsLament], &unowned_counters),
+        vec![crate::items::RelicCounterView { relic: RelicId::NeowsLament, value: -2 }]
+    );
+    // Absent Neow's Lament key is omitted rather than fabricated as 0 (0 is illegal for Neow's Lament).
+    assert_eq!(
+        crate::items::standard_visible_counters(&[RelicId::NeowsLament], &BTreeMap::new()),
+        vec![]
+    );
+    // Exact set parity with `complete_counter_intervals` (combat_entry_resources).
+    let expected_set: std::collections::BTreeSet<RelicId> = crate::content::Catalog::standard()
+        .relics()
+        .iter()
+        .map(|row| row.id)
+        .filter(|id| !crate::items::complete_counter_intervals(*id).is_empty())
+        .collect();
+    let published_set: std::collections::BTreeSet<RelicId> =
+        crate::items::COMPLETE_COUNTER_RELICS.into_iter().collect();
+    assert_eq!(published_set, expected_set, "COMPLETE_COUNTER_RELICS matches complete_counter_intervals 1:1");
+    // Legacy visible_counters still publishes only Neow's Lament and Inserter.
+    assert_eq!(
+        crate::items::visible_counters(&unowned_counters),
+        vec![crate::items::RelicCounterView { relic: RelicId::NeowsLament, value: -2 }]
+    );
+}
+
+#[test]
 fn m27_obtain_relic_profile_is_acquire() {
     let mut run=Run::new(RunConfig{character:Character::Ironclad,ascension:0},CreationProfile::experienced(),
         RunRng::new([9;32],crate::combat::rng::Partition::Test,0)).unwrap();

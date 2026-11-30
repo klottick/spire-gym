@@ -24,15 +24,36 @@ use crate::{combat::{Combat, Effect, EnemyHandle, Hook, InputError}, content::{C
 
 #[derive(Clone,Debug,PartialEq,Eq)]
 pub struct RelicCounterView {pub relic:RelicId,pub value:i32}
+pub(crate) const COMPLETE_COUNTER_RELICS:[RelicId;18]=[
+    RelicId::NeowsLament,RelicId::Inserter,RelicId::AncientTeaSet,RelicId::HappyFlower,RelicId::MawBank,
+    RelicId::Nunchaku,RelicId::Omamori,RelicId::PenNib,RelicId::TinyChest,RelicId::InkBottle,
+    RelicId::Matryoshka,RelicId::Sundial,RelicId::Girya,RelicId::IncenseBurner,RelicId::LizardTail,
+    RelicId::WingBoots,RelicId::Circlet,RelicId::NlothsHungryFace,
+];
 pub(crate) fn visible_counters(counters:&std::collections::BTreeMap<RelicId,i32>)->Vec<RelicCounterView>{
     [RelicId::NeowsLament,RelicId::Inserter].into_iter().filter_map(|relic|counters.get(&relic).map(|value|RelicCounterView{relic,value:*value})).collect()
 }
 pub(crate) fn complete_counter_view(counters:&std::collections::BTreeMap<RelicId,i32>)->Vec<RelicCounterView>{
-    [RelicId::NeowsLament,RelicId::Inserter,RelicId::AncientTeaSet,RelicId::HappyFlower,RelicId::MawBank,
-        RelicId::Nunchaku,RelicId::Omamori,RelicId::PenNib,RelicId::TinyChest,RelicId::InkBottle,
-        RelicId::Matryoshka,RelicId::Sundial,RelicId::Girya,RelicId::IncenseBurner,RelicId::LizardTail,
-        RelicId::WingBoots,RelicId::Circlet,RelicId::NlothsHungryFace]
-        .into_iter().filter_map(|relic|counters.get(&relic).map(|value|RelicCounterView{relic,value:*value})).collect()
+    COMPLETE_COUNTER_RELICS.into_iter()
+        .filter_map(|relic|counters.get(&relic).map(|value|RelicCounterView{relic,value:*value})).collect()
+}
+/// Standard-profile player-visible persistent relic counters (spire-dtm, Scope 1):
+/// publishes every owned relic in `COMPLETE_COUNTER_RELICS` using the same value
+/// convention as `complete_counter_intervals` (`0` default when absent, `1` for `Circlet`;
+/// `NeowsLament` is required so an absent key is omitted rather than fabricated as `0`).
+pub(crate) fn standard_visible_counters(relics:&[RelicId],counters:&std::collections::BTreeMap<RelicId,i32>)->Vec<RelicCounterView>{
+    COMPLETE_COUNTER_RELICS.into_iter()
+        .filter(|relic|relics.contains(relic))
+        .filter_map(|relic|{
+            let value=if relic==RelicId::NeowsLament {
+                counters.get(&relic).copied()?
+            } else {
+                let default=if relic==RelicId::Circlet{1}else{0};
+                counters.get(&relic).copied().unwrap_or(default)
+            };
+            Some(RelicCounterView{relic,value})
+        })
+        .collect()
 }
 pub(crate) fn replace_burning_blood(state:&mut RunState)->Result<(),RunError>{relics::replace_burning_blood(state)}
 

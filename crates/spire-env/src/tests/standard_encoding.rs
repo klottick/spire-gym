@@ -650,3 +650,83 @@ fn standard_stasis_card_of_a_retired_holder_has_an_unknown_owner() {
     assert_eq!(owners[1], (1, enemy_rows as i64 - 1), "a present holder is its filtered row");
     assert_eq!(obs.action_mask.iter().filter(|m| **m == 1).count(), d.candidates.len());
 }
+
+/// spire-dtm (final review minor 1): drives a live Standard Run session (both dense and compact) to an
+/// out-of-combat decision owning multiple newly published persistent relics plus non-counter/hidden relics,
+/// and asserts `relics.visible_counter` values and `relics_known[:, 1]` flags directly on the Run observation.
+#[test]
+fn dtm_standard_run_out_of_combat_publishes_persistent_relic_counters_dense_and_compact() {
+    use super::m36_heart::supplied_start;
+    use super::standard_traversal::{needs_supplied_wound, simple_action};
+    use spire_core::run::diagnostics::supplied_wound_enemies;
+
+    const PUBLISHED_18: &[&str] = &[
+        "neows_lament", "inserter", "ancient_tea_set", "happy_flower", "maw_bank",
+        "nunchaku", "omamori", "pen_nib", "tiny_chest", "ink_bottle", "matryoshka",
+        "sundial", "girya", "incense_burner", "lizard_tail", "wing_boots", "circlet",
+        "nloths_hungry_face",
+    ];
+    const NEWLY_PUBLISHED_16: &[&str] = &[
+        "ancient_tea_set", "happy_flower", "maw_bank", "nunchaku", "omamori",
+        "pen_nib", "tiny_chest", "ink_bottle", "matryoshka", "sundial", "girya",
+        "incense_burner", "lizard_tail", "wing_boots", "circlet", "nloths_hungry_face",
+    ];
+
+    let vocab = crate::standard_vocab_manifest()["families"]["relic"].as_array().unwrap();
+    let relic_name = |idx: i64| vocab[idx as usize].as_str().unwrap();
+
+    let mut seen_new_relics = std::collections::BTreeSet::new();
+    let mut seen_hidden_relics = std::collections::BTreeSet::new();
+    for (character, ascension, seed) in [(Character::Ironclad, 0, 0xb0u64), (Character::Defect, 0, 0xb2), (Character::Watcher, 0, 0xb3)] {
+        let start = supplied_start(character, ascension, seed);
+        let dense_cfg = StandardRunConfig::new(character, ascension, Partition::Test);
+        let mut compact_cfg = StandardRunConfig::new(character, ascension, Partition::Test);
+        compact_cfg.capacities = RunCapacities::standard_compact();
+        let mut dense = RunSession::from_standard_supplied(dense_cfg, start.clone(), seed).unwrap();
+        let mut compact = RunSession::from_standard_supplied_layout(compact_cfg, start, seed, RunObservationLayout::Compact).unwrap();
+        let mut b_dense = dense.decision().unwrap();
+        let mut b_compact = compact.decision().unwrap();
+
+        for _ in 0..400 {
+            if b_dense.terminal.is_some() { break; }
+            let in_combat = dense.combat_view().unwrap().info["active"].as_bool().unwrap();
+            if !in_combat {
+                let g_d = b_dense.observation.group("relics").unwrap();
+                let g_c = b_compact.observation.group("relics").unwrap();
+                let occ_d = g_d.occupied.as_ref().unwrap();
+                let occ_c = g_c.occupied.as_ref().unwrap();
+                let n_d = occ_d.iter().filter(|x| **x == 1).count();
+                let n_c = occ_c.iter().filter(|x| **x == 1).count();
+                assert_eq!(n_d, n_c, "dense and compact occupied relic counts match");
+                let cols = g_d.shape[1];
+                for row in 0..n_d {
+                    let id_d = g_d.values[row * cols];
+                    let id_c = g_c.values[row * cols];
+                    assert_eq!(id_d, id_c, "dense/compact relic_kind row {row}");
+                    assert_eq!((g_d.known[row * cols + 1], g_d.values[row * cols + 1]),
+                        (g_c.known[row * cols + 1], g_c.values[row * cols + 1]),
+                        "dense/compact visible_counter row {row}");
+                    let name = relic_name(id_d);
+                    if PUBLISHED_18.contains(&name) {
+                        assert_eq!(g_d.known[row * cols + 1], 1, "published relic {name} must be known=1 outside combat");
+                        if NEWLY_PUBLISHED_16.contains(&name) {
+                            seen_new_relics.insert(name.to_owned());
+                        }
+                    } else {
+                        assert_eq!((g_d.known[row * cols + 1], g_d.values[row * cols + 1]), (0, 0),
+                            "non-published relic {name} must stay unknown (known=0, value=0) outside combat");
+                        seen_hidden_relics.insert(name.to_owned());
+                    }
+                }
+            } else if needs_supplied_wound(&b_dense.observation) {
+                b_dense = dense.apply_supplied(supplied_wound_enemies).unwrap();
+                b_compact = compact.apply_supplied(supplied_wound_enemies).unwrap();
+            }
+            let action = RunActionIndex(simple_action(&b_dense.observation) as i64);
+            b_dense = dense.step(b_dense.token, action).unwrap().boundary;
+            b_compact = compact.step(b_compact.token, action).unwrap().boundary;
+        }
+    }
+    assert!(seen_new_relics.len() >= 3, "expected >=3 newly published relics outside combat, saw {seen_new_relics:?}");
+    assert!(seen_hidden_relics.contains("self_forming_clay"), "expected hidden-latch relic checked outside combat, saw {seen_hidden_relics:?}");
+}

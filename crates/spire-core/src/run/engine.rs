@@ -81,7 +81,12 @@ impl Run {
         let selection=self.state.pending.as_ref().map(|p|PublicSelection{required:p.selection.required,selected_count:p.selection.selected.len(),eligible:p.selection.candidates.iter().map(|c|PublicObject{ misc:c.card.misc,instance:c.card.instance,id:c.card.id,upgrades:c.card.upgrades}).collect()});
         let room=self.state.room_loop.as_ref().map(|_|super::rooms::public(self)).transpose()?;
         let room_params=super::rooms::standard::room_params(self,room.as_ref());
-        Ok(PublicDecision{room_params,content_profile:self.state.room_loop.as_ref().map(|r|r.scenario),room,reward_total:self.state.reward_ledger.total,combat:None,combat_progress:self.state.combat_progress,last_combat:self.state.last_combat.clone(),act:self.state.act,floor:self.state.floor,player:PublicPlayer{bottled_cards:self.state.relic_cards.iter().map(|(relic,instance)|(*relic,*instance)).collect(),relic_counters:crate::items::visible_counters(&self.state.relic_counters),character:self.state.character,hp:self.state.hp,max_hp:self.state.max_hp,gold:self.state.gold,relics:self.state.relics.clone(),potions:self.state.potions.clone(),keys:self.state.keys},objects,candidates,offers,selection,terminal:self.state.terminal})
+        let relic_counters=if self.state.item_admission==super::ItemAdmission::Complete {
+            crate::items::standard_visible_counters(&self.state.relics,&self.state.relic_counters)
+        } else {
+            crate::items::visible_counters(&self.state.relic_counters)
+        };
+        Ok(PublicDecision{room_params,content_profile:self.state.room_loop.as_ref().map(|r|r.scenario),room,reward_total:self.state.reward_ledger.total,combat:None,combat_progress:self.state.combat_progress,last_combat:self.state.last_combat.clone(),act:self.state.act,floor:self.state.floor,player:PublicPlayer{bottled_cards:self.state.relic_cards.iter().map(|(relic,instance)|(*relic,*instance)).collect(),relic_counters,character:self.state.character,hp:self.state.hp,max_hp:self.state.max_hp,gold:self.state.gold,relics:self.state.relics.clone(),potions:self.state.potions.clone(),keys:self.state.keys},objects,candidates,offers,selection,terminal:self.state.terminal})
     }
     pub fn step(&mut self,action:&GameAction)->Result<RunTransition,RunError>{self.step_checked(action,true)}
     /// M37b: [`Run::step`] for an action taken from the candidates of [`Run::decision`] on this same Run, unchanged
