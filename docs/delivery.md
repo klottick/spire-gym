@@ -275,14 +275,15 @@ attached `DELIVERY.md` publish the built wheel and `.so` SHA-256 values and the
 final `source_digest`. These artifact values are not asserted in this handoff.
 Later releases follow the same steps: version `1.1.0` is tagged `v1.1.0` and
 version `1.1.1` is tagged `v1.1.1`, version `1.2.0` is tagged `v1.2.0`, and
-versions `1.2.1` through `1.2.7` are tagged `v1.2.1` through `v1.2.7`,
+versions `1.2.1` through `1.2.8` are tagged `v1.2.1` through `v1.2.8`,
 respectively.
 See the release notes for
 [1.1.0](releases/v1.1.0.md), [1.1.1](releases/v1.1.1.md),
 [1.2.0](releases/v1.2.0.md), [1.2.1](releases/v1.2.1.md),
 [1.2.2](releases/v1.2.2.md), [1.2.3](releases/v1.2.3.md),
 [1.2.4](releases/v1.2.4.md), [1.2.5](releases/v1.2.5.md),
-[1.2.6](releases/v1.2.6.md) and [1.2.7](releases/v1.2.7.md).
+[1.2.6](releases/v1.2.6.md), [1.2.7](releases/v1.2.7.md) and
+[1.2.8](releases/v1.2.8.md).
 
 ## 9. Open work and Beads dispositions
 
@@ -309,6 +310,7 @@ release notes for [v1.0.0](releases/v1.0.0.md), [v1.1.0](releases/v1.1.0.md),
 [v1.1.1](releases/v1.1.1.md), [v1.2.0](releases/v1.2.0.md),
 [v1.2.1](releases/v1.2.1.md), [v1.2.2](releases/v1.2.2.md),
 [v1.2.3](releases/v1.2.3.md), [v1.2.4](releases/v1.2.4.md), [v1.2.5](releases/v1.2.5.md),
-[v1.2.6](releases/v1.2.6.md) and [v1.2.7](releases/v1.2.7.md), along with
+[v1.2.6](releases/v1.2.6.md), [v1.2.7](releases/v1.2.7.md) and [v1.2.8](releases/v1.2.8.md),
+along with
 [CHANGES](../CHANGES.md) and the
 [milestone index](milestones/README.md).

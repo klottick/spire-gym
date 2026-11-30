@@ -5,6 +5,16 @@ entries are retained in [observation vocabulary history](docs/observation-vocabu
 
 ## Unreleased
 
+No changes yet.
+
+## 1.2.8 — effective at the commit tagged v1.2.8
+
+See the [1.2.8 release notes](docs/releases/v1.2.8.md).
+
+- Set the project and Python package version to `1.2.8`. The version bump
+  changes the build digests because `Cargo.toml`, `Cargo.lock` and
+  `pyproject.toml` are digest inputs. The `build_info()` keys, fingerprints
+  and replay digests remain unchanged.
 - Fixed (spire-i9n): Standard Run observations (dense and compact) now publish the full Act 1 map (`map_nodes`,
   `map_edges`), `context.map_boss` (`known = 1`), and `context.winged_moves` (`0 / known = 1`) at the floor-0 Neow
   screen and through every Neow follow-up screen before the first map move (card reward, potion reward, Neow deck
