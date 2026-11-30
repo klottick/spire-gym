@@ -1,6 +1,14 @@
 # Work status
 
-## Current snapshot — 2026-11-30, release 1.2.7
+## Current snapshot — 2026-11-30, release 1.2.8
+
+- Version 1.2.8 publishes the Act 1 map and boss at the Neow screen and its follow-up screens (PR #139). No RNG draw
+  moved, so every seed's outcomes are unchanged. Rules IDs remain Standard v9, M10 (and Gym66) v6 and M9 v7, and
+  fingerprints are unchanged; Standard replay digests and Heart pins are re-pinned. See the
+  [1.2.8 release notes](releases/v1.2.8.md) and [CHANGES](../CHANGES.md).
+- The tag, the post-merge build packet and the published artifact identities follow the release merge.
+
+## Snapshot — 2026-11-30, release 1.2.7
 
 - Version 1.2.7 publishes the persistent relic counters a player can see in the original game in Standard Run and
   Standard combat observations (PR #136). Rules IDs remain Standard v9, M10 (and Gym66) v6 and M9 v7. Fingerprints

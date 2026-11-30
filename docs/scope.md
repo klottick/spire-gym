@@ -1,6 +1,6 @@
 # Repository scope and current direction
 
-## Current scope (release 1.2.7, 2026-11-30)
+## Current scope (release 1.2.8, 2026-11-30)
 
 Spire Gym is a headless, deterministic Slay the Spire (StS1) simulator for external machine-learning tools. The
 roadmap is complete, and the public contracts are under the
