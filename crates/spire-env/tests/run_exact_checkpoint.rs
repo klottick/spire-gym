@@ -40,10 +40,11 @@ fn fresh(character: Character, seed: u64, prefix: usize) -> (RunSession, RunBoun
     (session, boundary)
 }
 
-/// A Standard session frozen by a post-commit map capacity fault, plus a checkpoint taken just before the faulting step.
+/// A Standard session frozen by a post-commit actions capacity fault, plus a checkpoint taken just before the faulting step.
 fn frozen_with_checkpoint() -> (RunSession, spire_env::ExactCheckpoint, RunSessionError) {
     let mut config = standard(Character::Silent, 0);
-    config.capacities.map_nodes = 1;
+    // Neow offers 4 actions (fits on reset); entering the map offers 6 row-0 moves and exceeds `actions`.
+    config.capacities.actions = 4;
     let mut session = RunSession::new_standard(config).unwrap();
     let mut boundary = session.reset(Some(22)).unwrap();
     for _ in 0..8 {
@@ -54,7 +55,7 @@ fn frozen_with_checkpoint() -> (RunSession, spire_env::ExactCheckpoint, RunSessi
             Err(error) => return (session, checkpoint, error),
         }
     }
-    panic!("map capacity should be exceeded when Neow enters the map");
+    panic!("actions capacity should be exceeded when Neow enters the map");
 }
 
 #[test]

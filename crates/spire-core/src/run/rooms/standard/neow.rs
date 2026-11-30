@@ -249,13 +249,13 @@ pub(in crate::run) fn selection_done(run: &mut Run, choice: ChoiceId, op: NeowSe
     Ok(empty_transition())
 }
 
-/// Close Neow: preserve the committed offer, generate Act 1 and expose the map.
+/// Close Neow: preserve the committed offer and expose the Act 1 map (already created in `standard::build`).
 pub(in crate::run) fn finish(run: &mut Run, id: ChoiceId) -> Result<(), RunError> {
     if let Some(offer) = run.candidates.iter().find(|candidate| candidate.id == id)
         .and_then(|candidate| candidate.neow_offer.clone()) {
         run.state.selected_neow = Some(offer);
     }
-    super::start_act(run)?;
+    if run.state.map.is_none() { super::start_act(run)?; }
     run.state.room = "Map";
     run.candidates.clear();
     run.state.room_loop.as_mut().ok_or(RunError::InvalidAction)?.screen = RoomView {

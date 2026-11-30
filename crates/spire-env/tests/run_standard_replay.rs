@@ -79,7 +79,8 @@ fn standard_replay_rejects_captured_boss_history_under_standard_profile() {
 #[test]
 fn standard_replay_reproduces_faults() {
     let mut config = config(Character::Silent, 0);
-    config.capacities.map_nodes = 1;
+    // Neow offers 4 actions (fits on reset); entering the map offers 6 row-0 moves and exceeds `actions`.
+    config.capacities.actions = 4;
     let mut session = RunSession::new_standard(config).unwrap();
     let mut boundary = session.reset(Some(22)).unwrap();
     let mut fault = None;
@@ -90,14 +91,14 @@ fn standard_replay_reproduces_faults() {
             Err(error) => { fault = Some(error); break; },
         }
     }
-    let fault = fault.expect("map capacity should be exceeded when Neow enters the map");
+    let fault = fault.expect("actions capacity should be exceeded when Neow enters the map");
     // Shared session contract (M22–M25 tests): a post-commit publication failure returns DeliveryFault (the step committed);
     // the record and reproduction keep the typed Capacity failure with its group.
     assert_eq!(fault, RunSessionError::DeliveryFault("post-step Run encoding failed"));
     let record = session.record().unwrap().unwrap();
     assert_eq!(record.fault.as_ref().map(|f| (f.committed, f.gameplay_recorded)), Some((true, true)));
     assert_eq!(record.fault.as_ref().unwrap().error.kind, spire_env::RunRecordErrorKind::Capacity);
-    assert_eq!(record.fault.as_ref().unwrap().error.capacity.as_ref().map(|c| c.group.as_str()), Some("map_nodes"));
+    assert_eq!(record.fault.as_ref().unwrap().error.capacity.as_ref().map(|c| c.group.as_str()), Some("actions"));
     let report = replay_run(&record, record.config.capacities.clone());
     assert!(report.is_ok(), "recorded capacity fault did not replay: {report:?}");
     let report = report.unwrap();

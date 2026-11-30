@@ -40,3 +40,4 @@ mod m39b_compact_combat;
 mod m41_playout;
 mod s3zm_search;
 mod m42_tiered_playout;
+mod i9n_neow_map;
