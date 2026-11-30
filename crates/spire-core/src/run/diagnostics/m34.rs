@@ -24,6 +24,14 @@ pub fn supply_gold(run: &mut Run, gold: u32) {
     run.state.gold = gold;
 }
 
+/// spire-i9n diagnostics (d8g historical supplied-prefix replay): clear the Act 1 burning-elite
+/// marker on a supplied start whose Emerald Key was already owned when its 2026-11-16 prefix was recorded.
+pub fn clear_map_burning_elite(run: &mut Run) {
+    if let Some(map) = run.state.map.as_mut() {
+        for node in &mut map.nodes { node.burning = false; }
+    }
+}
+
 /// M34b supplied frontier for env traversals (same grade as the M28/M33 constructed lethal hit, never a policy
 /// claim): one fixed hit on every living enemy of the current combat that leaves it at 1 HP, through the shared
 /// resolver (so Invincible, Intangible and Buffer still apply). The policy's next real attack finishes it.

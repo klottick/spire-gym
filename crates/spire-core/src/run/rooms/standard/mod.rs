@@ -56,6 +56,7 @@ pub(in crate::run) fn build(config:RunConfig,profile:CreationProfile,rng:RunRng)
     run.state.room_loop=Some(RoomLoop{scenario:RoomScenario::Standard,act1:None,act2:None,act3:None,act4:None,m10_elite_relic_cursor:0,
         screen:RoomView{kind:RoomViewKind::Neow,choices},purge_cost:75,reward_parent:None,active_rewards:None,boss:None,transition:None,
         act2_boss_order:None,act3_boss_order:None,joust:None,joust_visits:0,act3_event:None,act3_end:None,standard_event:None});
+    start_act(&mut run)?;
     Ok(run)
 }
 

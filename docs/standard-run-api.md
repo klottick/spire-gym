@@ -127,6 +127,11 @@ The descriptor's `semantics` section states the meaning of each rule below and i
       with no numeric counter or `combat_entry_resources` entry.
     - Internal engine flags not shown as a counter or used/greyed state in the original game (`orange_pellets`, `art_of_war`,
       `necronomicon`, `strange_spoon`, `red_skull`, `self_forming_clay`, `ceramic_fish`, `red_circlet` and similar latches).
+- **Act 1 map at Neow.** In Standard Run observations (dense and compact), the Act 1 map is created at run start before
+  Neow, as in the original game. At floor 0 (`room_kind = neow`) and on every Neow follow-up screen before the first map
+  move (card reward, potion reward, Neow deck selection, and relic obtain follow-ups), `context.map_boss` (`known = 1`),
+  `context.winged_moves` (`0 / known = 1`), `map_nodes`, and `map_edges` publish the full Act 1 map, while `current_node`
+  stays `-1 / known = 0` until the first map move.
 - **Event and room values.** Event rows carry `event_stage`, `event_option` and up to three displayed numbers
   (`param0..2`). `room_params` carries up to four stage numbers (Treasure `stage0` is the chest size). Their meanings per
   (event, stage, option, index) are the descriptor's `param_semantics`. Fixed identities and numbers of the six

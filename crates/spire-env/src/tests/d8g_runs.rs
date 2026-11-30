@@ -5,7 +5,7 @@
 use super::m38e_compact::standard_config;
 use crate::run_session::{create_run, RunProfile};
 use crate::{standard_run_observation_spec, standard_vocab_manifest, RunActionIndex, RunCapacities, RunObservation, RunSession};
-use spire_core::{content::{Character, RelicId}, run::{diagnostics::{supply_gold, supply_hp_and_keys}, Run}};
+use spire_core::{content::{Character, RelicId}, run::{diagnostics::{clear_map_burning_elite, supply_gold, supply_hp_and_keys}, Run}};
 
 const SUPPLIED_HP: u32 = 600;
 
@@ -18,6 +18,9 @@ fn replay_with_gold(character: Character, ascension: u8, seed: u64, prefix: &str
     let config = standard_config(character, ascension, RunCapacities::standard_default(), true);
     let mut start = create_run(RunProfile::Standard, &config.session_config(), seed, 0).unwrap();
     supply_hp_and_keys(&mut start, SUPPLIED_HP, true);
+    // The 2026-11-16 stress prefixes were recorded when `supply_hp_and_keys` ran before Act 1 map generation
+    // (so Emerald Key already suppressed the Act 1 burning elite). Preserve that supplied start for replay.
+    clear_map_burning_elite(&mut start);
     if let Some(gold) = gold { supply_gold(&mut start, gold); }
     let mut session = RunSession::from_standard_supplied(config, start, seed).unwrap();
     let actions: Vec<i64> = serde_json::from_str(prefix).unwrap();

@@ -5,7 +5,67 @@ entries are retained in [observation vocabulary history](docs/observation-vocabu
 
 ## Unreleased
 
-No changes yet.
+- Fixed (spire-i9n): Standard Run observations (dense and compact) now publish the full Act 1 map (`map_nodes`,
+  `map_edges`), `context.map_boss` (`known = 1`), and `context.winged_moves` (`0 / known = 1`) at the floor-0 Neow
+  screen and through every Neow follow-up screen before the first map move (card reward, potion reward, Neow deck
+  selection, and relic obtain follow-ups), with `current_node` remaining `-1 / known = 0` until the first map move, as
+  in the original game. See [Standard Run API](docs/standard-run-api.md#observation).
+  - **RNG & gameplay invariance:** No RNG draw moved (`RunRng` keys Act 1 map and boss scopes independently of Neow).
+    Every seed gives identical maps, bosses, Neow options/rewards, actions, rewards, and terminals; only Neow-screen and
+    Neow follow-up observations gain the map and `map_boss`. In the test-only supplied Heart harness
+    (`m36_heart::supplied_start`), the Act 1 map is now generated before `supply_hp_and_keys`, so the supplied Heart
+    test starts keep the Act 1 burning elite just like public runs.
+  - **Contract & compatibility (drop-in):** No rules-ID, schema, or fingerprint bump. All schema IDs, observation and
+    combat-view fingerprints, Python API names, `PublicRoot::digest()` values, and `spire-gym-native-standard-rules-v9`
+    remain unchanged. Existing Standard `RunEpisodeRecord`s remain replayable.
+  - **Legacy frozen profiles:** M9 Run-v1, M10 Heart Run-v2, M10 policy Run-v3, Gym66 `ironclad-combat-v1`/`-v2`, and
+    `combat-v1` stay byte-identical (all legacy identities, fingerprints, and replay digests unchanged).
+  - **Re-pinned Standard digests:** All 24 Standard `FROZEN_REPLAY_DIGESTS` re-pinned with identical steps, terminal,
+    and return (all 12 legacy digests unchanged):
+    - `standard/Ironclad/A0` (`0x3601`, 65, `Death`, 3): `a967c7928bf7cc930a52fb3e1bae7ac0a0069832d5296680871109fa3838573f` → `2bdac7ba70429f5ab823195339e028540af2aec14cb987e0eb8e2396f64575f6`
+    - `standard/Ironclad/A0` (`0x3602`, 56, `Death`, 1): `70ea64026eaa9d9a1f6d99bc8395ae06ecdb14342a5c9ded132b87d987eea7b1` → `2844390d88236d41a359e4d19d128af980d43004a02b51de02f664fbe1c5c6c7`
+    - `standard/Ironclad/A10` (`0x3601`, 54, `Death`, 3): `ffeacaba5c25e8a807cacc28893527a2931be1fd61db631d69cd779d21126593` → `11312cf57af362ca3ebfa53fe0efe2041cb614c9358462390b7b33e2c1bfa438`
+    - `standard/Ironclad/A10` (`0x3602`, 26, `Death`, 0): `5285684b1dcb9e7fd92a83eaea01f239ed06a0d69ce4c3b2cc3ddf755993d542` → `c8baea41f0b81a05ea6ca705a905306fd22b4fe6dad18e8a060b17ca868fcfbb`
+    - `standard/Ironclad/A20` (`0x3601`, 54, `Death`, 3): `531a097d64a832f09170cc32b8b3c65d32a63755f01cca4b4737e5b05f6d2eb1` → `1ab09b3fa629aaa1afa611c3e6538950935cbd22ef1c3cf7dfaa046ce26410a0`
+    - `standard/Ironclad/A20` (`0x3602`, 26, `Death`, 0): `cddedfaead5298f32c008c2e54d34f3a8dcbf109027de6f448322a8f51892b56` → `152120e40d4560b49a99bdeb1a3225e20437144d3a222fb94bfa65b05461850b`
+    - `standard/Silent/A0` (`0x3601`, 95, `Death`, 4): `93a7500aefb526953a6ad93bca3dcdeee7f66d96e3a2b70ce13e4e75a01df8e0` → `de86bca91a6306e3bcd3e02899929166a924a34dbc2c9d63381b5f17b20e13fd`
+    - `standard/Silent/A0` (`0x3602`, 59, `Death`, 1): `2d9bddfbb33171d5ee33f240e72a0b0ca16fc0d84b3d1c86fe433922dc51754c` → `544657945591dd4ef5966918a79e36e898d946691371b542c7547f892f298310`
+    - `standard/Silent/A10` (`0x3601`, 45, `Death`, 2): `8b0514780e3a92a78fc23acb2bb55d729c7f408056ef0de0eda4025735ed86b4` → `4257a26ac6e3f083c53a114d0e34e5463091f0daf80560aaf66c6cc52cb1b8c9`
+    - `standard/Silent/A10` (`0x3602`, 28, `Death`, 0): `02f9c4df8b3324ec5619d1dfdb945c8adcd2aafb8a2d2c9e7371c8c169cb8d09` → `3a50c17d90cd715a8b31c7ab2c89be8f5c95bd5bc6e683e4ba92c8826df89505`
+    - `standard/Silent/A20` (`0x3601`, 41, `Death`, 2): `51c1b9cb8335f28f246cbde2d6c6199fb57a027d486574d321caa4024ef36741` → `8c4c558cefd0b1216ff3ab16db7cf9fed5edc6666ea0f011991dfee181547305`
+    - `standard/Silent/A20` (`0x3602`, 28, `Death`, 0): `4dfbf10a60c9348a93a94db49adadddccb6bb32b01959bef70dbf4606fbc00e4` → `dd04dc20e739c520810b8d2696ed390ef4a2e22a512e1c31fe5667e4981c230c`
+    - `standard/Defect/A0` (`0x3601`, 45, `Death`, 2): `114e85e0bf4a51b6648d30c6584def35325444edd8aa8e5826f22f000c5aaeeb` → `83f9c6a37cdbe36ad57b85e28647615f0760eca61d7c70ac725ecf237df6a47d`
+    - `standard/Defect/A0` (`0x3602`, 86, `Death`, 6): `b6a5df4774aacb33e038114789cb17ea7db8b89945f1e85b54cb9e7fe7e9b172` → `71c5ea0ffa04a647bdb47558cc8c131658104dfddffcd1417a820aedba3c4d27`
+    - `standard/Defect/A10` (`0x3601`, 61, `Death`, 3): `94a6ff98df770b51c995fa8efd30665211bfec9174e40e75590d80b4afdd1c2f` → `f69d4fd0af3619c27cbacd7572a098acb83038b831efe34a39776f29e6fb7611`
+    - `standard/Defect/A10` (`0x3602`, 36, `Death`, 0): `594eb3f0c532b1b9e34a9c3711b7f9b7671da7e57b7fdebc1c297cf8a056143d` → `f3c2540127b9b49552d31b5551395b88df0f4d314b099250980a76f3a2aabafa`
+    - `standard/Defect/A20` (`0x3601`, 45, `Death`, 2): `22c8f06c493521880c892999a6b8690167092c8875cc96edec3116ff0379d2b1` → `dbffefc900497ba1c4d6a03e2c318082cf2b6bf3fc7b6a198f6e611cb469e5c3`
+    - `standard/Defect/A20` (`0x3602`, 28, `Death`, 0): `68b2cd2479653656df807397bc6a28eccf015f2476d36f5431d6f452c46ce5d6` → `5f32a7aa8268957bfe4a7541e78b3a1bf41cc2eb475b2e0e294e81d35b2d6516`
+    - `standard/Watcher/A0` (`0x3601`, 41, `Death`, 2): `6dfa92cce8240c4fcec763aa108f3f2aa722a080af6c026c3b9755f2f2611f52` → `669da44c67cd8d77dee3e40c0f238b0dbae99083251b0d65a610b6c59e5932a3`
+    - `standard/Watcher/A0` (`0x3602`, 26, `Death`, 0): `54a1f3766283c810f6e8c5cdee7a9bed26370304f573fded4b77cb1e60231e7b` → `e7b9eddd73fe4d4e2fbdb7be9336b6d83a81490923ecb9cc9997c9b5e239179f`
+    - `standard/Watcher/A10` (`0x3601`, 11, `Death`, 0): `1d260ca5429d9028613d987e54a89660f9cb91b68c8e6835d6049b899650cdf1` → `024019433f221e010748e2458755e3d137303e469bb353bbbc88b5e64fb2878a`
+    - `standard/Watcher/A10` (`0x3602`, 28, `Death`, 0): `6d7a2a51bd6a941a582130873fd68ec9c2472f7736a423895f71afdd5121d590` → `27a41085d011a749a7141b67df2fbb6437fd161f725f67f40152d39454c6cac1`
+    - `standard/Watcher/A20` (`0x3601`, 11, `Death`, 0): `16962d7a0a65359d392c31dbd96f4a30f3cdefbdd59f6f7a439ff391ecda1d56` → `540ac42a0ca7a92cf04be5181f35196ba8c5b068ebc898a299b2e849524f1d09`
+    - `standard/Watcher/A20` (`0x3602`, 26, `Death`, 0): `00d3987e09e629061a6b7b70a39f4543ea8f48166059ab859a5886b4a9c25573` → `1794265c10c556045bde4ecda7bfe43e977e77839782567003e59a9303efd94c`
+  - **Re-pinned supplied Heart routes:** All 8 `HEART_PINS` re-pinned with identical steps, terminal (`HeartVictory`),
+    and return:
+    - `Ironclad-A0` (`0xb0`, 326, 200): `c638771eabf05bf5c395411db185b2223c1ebba59f2f9ee9559ecdebe01dc7e0` → `68fa6aae39331b9a32558faa9cdf3f50a15f3edfa1d5c5349d1120ac3ad59c62`
+    - `Ironclad-A20` (`0xb8`, 345, 201): `3848afe5c093bd6325fc8d5a2adcd14a86e664ecf7a34139f7ab089106d8cb54` → `ce7a144543a3d4415ac88905e6b0fe4f880b54281121088d30f580cfd4ae25e9`
+    - `Silent-A0` (`0xb1`, 331, 200): `3b13da0be4868081fa2e52452679a178d88265c4d3e964070d6de654bbb0768b` → `abd9bcf37c5353c119e76643d4441af689f84a2efd2dcb6d3d68e0691c89d966`
+    - `Silent-A20` (`0xb9`, 333, 201): `f3832bb40dcfad7d69fd292fed6f897fd749035aee00bdd025cc8f791f276357` → `c7018575a7a6f21a1cae2c2b929917e173747e35df61450174409d0298224835`
+    - `Defect-A0` (`0xb2`, 309, 200): `fc1ec03ace05fe2f277883a63c5db29f9704e5c52b8c091cbaa9b59925d555a9` → `aad1c50e18a855b1d93756a9086f15c775907fe3b835aa0cdb968ad50dccee7a`
+    - `Defect-A20` (`0xba`, 329, 201): `bff68827117c57730e8f87cffb28cc386087efda640e6c1a2268831009c1beaf` → `b79d9c6edc55ab0c9f61864e41e8e790242a9044cf0889b4914381bf3d1eb7c6`
+    - `Watcher-A0` (`0xb3`, 351, 200): `c9384539b9b37de731e9e186d81f51f45c7e89c56d0368b9b359c485ceb84518` → `3ef4f9ead86f648edab89fa97301e1d32804982649397b0eaff72dd8cc7cc4b9`
+    - `Watcher-A20` (`0xbb`, 419, 201): `c0ee98db1a97ff06ad169e929c18aef83033991a0478e345acce178897954bab` → `f3ec007c54cc65a4c4df75b0083ff84ca37a39d107c8cb693dd5a9eb47f5a75f`
+  - **Re-pinned M35 cross-layer agreement fixture (`crates/spire-env/tests/fixtures/m35_agreement_digests.json`):** All 8
+    `corpora.r1` (Standard Run batch) digests re-pinned (`corpora.r4` `standard-combat-v1` digests unchanged):
+    - `r1[0]`: `714a71571fd91326f10c93b66a5b0dfd14f158c10a052f57c5a602ad2b4338fd` → `150392b77a235759c923f74ff9c4abd29ae08f4c29a0481b0a009bd1da56d2f2`
+    - `r1[1]`: `6cd20e80b695dc67d6bf92b6b2b22186db390f4d4fc7ad556a66fc5ea0d1b9e7` → `b6376a319f980e232ed494377fa4017bf97c4beaaf78273b89cdce7933e6297a`
+    - `r1[2]`: `119d07196db23a8060b3d0ed21a977c02cbdca7698f6065e123c2d193bbf6e1b` → `40df112ebe7f8b95956a83524ca66c4439d2886f9876f8d1ef3ff400fa23c87b`
+    - `r1[3]`: `ebe9783729a009bd57ee8068afc1db6c9cc63713dfe9c2370d0f1d6b49d87c9c` → `6f763edd3929c2cd3228bd1ec6a976788254d0fef937ae535b9f3f2346634081`
+    - `r1[4]`: `047ef2e66a1f8b8f3aebba68970c8d7f32abdd9ad11ae74c77a1999a1e9aa249` → `ccb6df97d6a9ebc8658f26b5b219bd2b18f6ab73c16c4d2c91ab0592a473fe30`
+    - `r1[5]`: `fd5e28aa27d4514211afebd5339512d64b02e25706712b90472ebddb6d743434` → `18a71877a610b2b2ca3c1b7451019d5df10e7531d38ff6f2dfe8a201bce6c1ce`
+    - `r1[6]`: `c80692c97929647cb8211c37a318f54ea34ecbaca1f7086c7aeef40e8e05212d` → `b969beb0e54d40e0445f19ec2ae6007c45a958271a432845287a779f5f0e3c2d`
+    - `r1[7]`: `ff0c2866c49387d33e58da53b7e4b9372f2a20688e6792c748350fcec55c5ada` → `f418161ae7ccf69486925745f5c7295a3f17fafd0bdf1a614476c67c1aefa4d6`
 
 ## 1.2.7 — effective at the commit tagged v1.2.7
 

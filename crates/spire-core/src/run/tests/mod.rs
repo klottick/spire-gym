@@ -121,5 +121,6 @@ mod m27_potion_rewards;
 mod m34a_public_view;
 mod m34b_reward_items;
 mod m34a_event_params;
+mod i9n_neow_map;
 #[cfg(feature="m34-diagnostics")]
 mod m34s_measure;

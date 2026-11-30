@@ -125,3 +125,62 @@ def test_standard_replay_threads_record_ascension(ascension):
         )
     finally:
         game.close()
+
+
+@pytest.mark.parametrize("observation_layout", ["dense", "compact"])
+@pytest.mark.parametrize("character", ["ironclad", "silent", "defect", "watcher"])
+def test_standard_publishes_act1_map_and_boss_at_neow_and_followup(
+    character, observation_layout
+):
+    game = RunEnv(
+        character,
+        0,
+        profile="standard",
+        partition="test",
+        observation=observation_layout,
+    )
+    try:
+        spec = game.observation_spec()
+        ctx_fields = next(t["fields"] for t in spec["tensors"] if t["key"] == "context")
+        room_col = ctx_fields.index("room_kind")
+        boss_col = ctx_fields.index("map_boss")
+        winged_col = ctx_fields.index("winged_moves")
+        room_vocab = spec["vocabularies"]["room"]
+        enc_vocab = spec["vocabularies"]["encounter"]
+
+        obs, _ = game.reset(seed=42)
+        assert room_vocab[int(obs["context"][room_col])] == "neow"
+        assert int(obs["context_known"][boss_col]) == 1
+        assert enc_vocab[int(obs["context"][boss_col])] in {
+            "guardian",
+            "hexaghost",
+            "slime_boss",
+        }
+        assert int(obs["context_known"][winged_col]) == 1
+        assert int(obs["context"][winged_col]) == 0
+        assert int(obs["map_nodes_occupied"].sum()) > 10
+        assert int(obs["map_edges_occupied"].sum()) > 10
+        assert int(obs["current_node_known"][0]) == 0
+        assert int(obs["current_node"][0]) == -1
+
+        if character == "ironclad":
+            saw_followup = False
+            for seed in range(1, 33):
+                obs0, _ = game.reset(seed=seed)
+                boss0 = int(obs0["context"][boss_col])
+                nodes0 = obs0["map_nodes"].copy()
+                edges0 = obs0["map_edges"].copy()
+                obs1, _, _, _, _ = game.step(0)
+                room1 = room_vocab[int(obs1["context"][room_col])]
+                if room1 != "map":
+                    assert int(obs1["context_known"][boss_col]) == 1
+                    assert int(obs1["context"][boss_col]) == boss0
+                    assert np.array_equal(obs1["map_nodes"], nodes0)
+                    assert np.array_equal(obs1["map_edges"], edges0)
+                    assert int(obs1["current_node_known"][0]) == 0
+                    assert int(obs1["current_node"][0]) == -1
+                    saw_followup = True
+                    break
+            assert saw_followup
+    finally:
+        game.close()
