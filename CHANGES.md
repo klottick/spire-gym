@@ -5,6 +5,16 @@ entries are retained in [observation vocabulary history](docs/observation-vocabu
 
 ## Unreleased
 
+No changes yet.
+
+## 1.2.7 — effective at the commit tagged v1.2.7
+
+See the [1.2.7 release notes](docs/releases/v1.2.7.md).
+
+- Set the project and Python package version to `1.2.7`. The version bump
+  changes the build digests because `Cargo.toml`, `Cargo.lock` and
+  `pyproject.toml` are digest inputs. The `build_info()` keys, fingerprints
+  and replay digests remain unchanged.
 - Changed (spire-dtm): Standard Run observations (dense and compact) and Standard combat views (dense and compact) now
   publish player-visible persistent relic counters in the existing `relics.visible_counter` column (`known = 1` whenever
   owned) for all 18 persistent relics matching the `combat_entry_resources` `relic_counters` convention:
