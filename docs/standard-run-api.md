@@ -107,6 +107,26 @@ The descriptor's `semantics` section states the meaning of each rule below and i
   Intangible cap (1), then the floor. Damage dealt is unchanged (Back Attack truncates after the floor at the hit, as the
   original's `applyPowers`); only the display moved to the original's order (M34s-a).
 - **Heart cap.** `combat_state.heart_cap` is the present Corrupt Heart's live Invincible cap (300 at A0–A18, 200 from A19).
+- **Relic counters.** In Standard Run observations (dense and compact) and Standard combat views (dense and compact),
+  `relics.visible_counter` is known (`known = 1`) whenever owned for the 18 persistent relics matching the
+  [combat entry resource descriptor](combat-entry-resources.md) `relic_counters` convention (all other relics keep
+  `0 / known = 0`). This publication contract is documented here rather than in descriptor `semantics` so the `v1`
+  observation and combat-view fingerprints remain unchanged:
+  - **Numeric counters (14):** `neows_lament` (`1..=3` active, `-2` used), `inserter` (`-1..=1`, normally `0..=1`),
+    `pen_nib` (`0..=9`), `nunchaku` (`0..=9`), `ink_bottle` (`0..=9`), `happy_flower` (`0..=2`), `incense_burner` (`0..=5`),
+    `sundial` (`0..=2`), `girya` (`0..=3`), `tiny_chest` (`0..=3`), `omamori` (`0..=2`), `matryoshka` (`0..=2`; `0` spent),
+    `wing_boots` (`0..=3`; `0` spent) and `circlet` (`1..=i32::MAX`). Newly equipped relics or omitted optional catalog keys
+    default to `0` (`1` for `circlet`).
+  - **One-shot / armed state flags (4):** `lizard_tail` (`0` unused, `1` used), `maw_bank` (`0` active, `1` used),
+    `nloths_hungry_face` (`0` unused, `1` used) and `ancient_tea_set` (`0` unarmed, `1` armed after entering a campfire).
+  - **Not published (`known = 0`):**
+    - `du_vu_doll` — derived directly from the Curse count in `permanent_cards`, not a stateful counter in `relic_counters`.
+    - Combat-only numeric counters (`kunai`, `shuriken`, `ornamental_fan`, `letter_opener`, `velvet_choker`, `pocketwatch`,
+      `horn_cleat`, `captains_wheel`, `stone_calendar`) — reset on victory and not part of `combat_entry_resources`.
+    - Combat-only greyed-after-trigger relics (`anchor`, `centennial_puzzle`, `fossilized_helix`) — combat-local visual state
+      with no numeric counter or `combat_entry_resources` entry.
+    - Internal engine flags not shown as a counter or used/greyed state in the original game (`orange_pellets`, `art_of_war`,
+      `necronomicon`, `strange_spoon`, `red_skull`, `self_forming_clay`, `ceramic_fish`, `red_circlet` and similar latches).
 - **Event and room values.** Event rows carry `event_stage`, `event_option` and up to three displayed numbers
   (`param0..2`). `room_params` carries up to four stage numbers (Treasure `stage0` is the chest size). Their meanings per
   (event, stage, option, index) are the descriptor's `param_semantics`. Fixed identities and numbers of the six

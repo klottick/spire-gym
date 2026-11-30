@@ -282,3 +282,153 @@ fn captured_sidecars_unchanged() {
     assert_eq!(hex(&combat_policy_observation_spec_v2().unwrap().fingerprint()), "5ba729fd1b10a067fb8fc5d777d78b47fc9526ec0af0030d6868a32b52a7824b");
     assert_ne!(standard_combat_observation_spec(&RunCapacities::standard_default()).unwrap().fingerprint(), combat_policy_observation_spec().unwrap().fingerprint());
 }
+
+#[test]
+fn dtm_standard_combat_publishes_all_18_persistent_counters_and_hides_others() {
+    let deck = serde_json::json!([
+        {"card": "strike", "upgrades": 0}, {"card": "strike", "upgrades": 0},
+        {"card": "strike", "upgrades": 0}, {"card": "defend", "upgrades": 0},
+        {"card": "defend", "upgrades": 0}
+    ]);
+    let relics = serde_json::json!([
+        "burning_blood", "neows_lament", "ancient_tea_set", "happy_flower", "maw_bank",
+        "nunchaku", "omamori", "pen_nib", "tiny_chest", "ink_bottle", "matryoshka",
+        "sundial", "girya", "incense_burner", "lizard_tail", "wing_boots", "circlet",
+        "nloths_hungry_face",
+        // Excluded Group C / D / hidden relics must remain unknown (known=0, value=0):
+        "du_vu_doll", "kunai", "shuriken", "velvet_choker", "pocketwatch",
+        "orange_pellets", "ceramic_fish", "red_skull"
+    ]);
+    // Mix explicit counters and omitted optional defaults (e.g. pen_nib, lizard_tail, circlet, ancient_tea_set).
+    let counters_a = serde_json::json!({
+        "neows_lament": -2,
+        "happy_flower": 2,
+        "maw_bank": 1,
+        "omamori": 1,
+        "tiny_chest": 3,
+        "matryoshka": 0,
+        "girya": 2,
+        "incense_burner": 5,
+        "wing_boots": 0,
+        "nloths_hungry_face": 1
+    });
+    let mut counters_b = counters_a.clone();
+    counters_b["pen_nib"] = serde_json::json!(9);
+
+    let make_catalog = |counters: serde_json::Value| {
+        serde_json::json!({
+            "catalog_schema_id": STANDARD_COMBAT_CATALOG_SCHEMA_ID,
+            "profile_id": STANDARD_COMBAT_PROFILE_ID,
+            "entries": [{
+                "id": "dtm", "character": "ironclad", "ascension": 0, "encounter": "cultist",
+                "hp": 80, "max_hp": 80, "gold": 99, "deck": deck,
+                "relics": relics, "relic_counters": counters, "potions": [null, null, null]
+            }]
+        })
+    };
+
+    let cat_a = CombatTrainingCatalog::standard_from_json(make_catalog(counters_a).to_string().as_bytes()).unwrap();
+    let mut dense = CombatTrainingSession::new_standard(cat_a.clone(), Partition::Test).unwrap();
+    let b_dense = dense.reset(Some(7), Some("dtm")).unwrap();
+    let mut compact = CombatTrainingSession::new_standard_with_config(
+        cat_a, Partition::Test, StandardCombatSessionConfig::compact(StandardCombatCapacityPreset::Bounds),
+    ).unwrap();
+    let b_compact = compact.reset(Some(7), Some("dtm")).unwrap();
+
+    let expected: &[(&str, i8, i64)] = &[
+        ("burning_blood", 0, 0),
+        ("neows_lament", 1, -2),
+        ("ancient_tea_set", 1, 0),
+        // Happy Flower ticks on turn 1 start: 2 -> 0 (fires +1 energy)
+        ("happy_flower", 1, 0),
+        ("maw_bank", 1, 1),
+        ("nunchaku", 1, 0),
+        ("omamori", 1, 1),
+        ("pen_nib", 1, 0),
+        ("tiny_chest", 1, 3),
+        ("ink_bottle", 1, 0),
+        ("matryoshka", 1, 0),
+        ("sundial", 1, 0),
+        ("girya", 1, 2),
+        // Incense Burner ticks on turn 1 start: 5 -> 0 (fires Intangible)
+        ("incense_burner", 1, 0),
+        ("lizard_tail", 1, 0),
+        ("wing_boots", 1, 0),
+        ("circlet", 1, 1),
+        ("nloths_hungry_face", 1, 1),
+        ("du_vu_doll", 0, 0),
+        ("kunai", 0, 0),
+        ("shuriken", 0, 0),
+        ("velvet_choker", 0, 0),
+        ("pocketwatch", 0, 0),
+        ("orange_pellets", 0, 0),
+        ("ceramic_fish", 0, 0),
+        ("red_skull", 0, 0),
+    ];
+    for (label, obs) in [("dense", &b_dense.observation), ("compact", &b_compact.observation)] {
+        let g = obs.group("relics").unwrap();
+        let cols = g.shape[1];
+        let occ = g.occupied.as_ref().unwrap();
+        assert_eq!(occ.iter().filter(|x| **x == 1).count(), expected.len(), "{label}");
+        for (row, &(name, want_known, want_val)) in expected.iter().enumerate() {
+            assert_eq!(vocab_name("relic", g.values[row * cols]).as_deref(), Some(name), "{label} row {row}");
+            assert_eq!((g.known[row * cols + 1], g.values[row * cols + 1]), (want_known, want_val), "{label} {name}");
+        }
+    }
+
+    // Defect Inserter also defaults to 0 when omitted, and ticks on turn 1 start (0 -> 1).
+    let defect_cat = CombatTrainingCatalog::standard_from_json(serde_json::json!({
+        "catalog_schema_id": STANDARD_COMBAT_CATALOG_SCHEMA_ID,
+        "profile_id": STANDARD_COMBAT_PROFILE_ID,
+        "entries": [{
+            "id": "ins", "character": "defect", "ascension": 0, "encounter": "cultist",
+            "hp": 75, "max_hp": 75, "gold": 99,
+            "deck": [{"card": "strike_b", "upgrades": 0}, {"card": "defend_b", "upgrades": 0}],
+            "relics": ["inserter"], "relic_counters": {}, "potions": [null, null, null]
+        }]
+    }).to_string().as_bytes()).unwrap();
+    let mut defect_sess = CombatTrainingSession::new_standard(defect_cat, Partition::Test).unwrap();
+    let bd = defect_sess.reset(Some(7), Some("ins")).unwrap();
+    let rg = bd.observation.group("relics").unwrap();
+    assert_eq!((rg.known[1], rg.values[1]), (1, 1), "Inserter defaults to 0 and increments to 1 on turn 1");
+
+    // PublicRoot digest distinguishes roots differing only in a newly published counter (Pen Nib 0 vs 9).
+    let cat_b = CombatTrainingCatalog::standard_from_json(make_catalog(counters_b).to_string().as_bytes()).unwrap();
+    let mut sess_b = CombatTrainingSession::new_standard(cat_b, Partition::Test).unwrap();
+    sess_b.reset(Some(7), Some("dtm")).unwrap();
+    let root_a = dense.public_root().unwrap();
+    let root_b = sess_b.public_root().unwrap();
+    assert_ne!(root_a.digest(), root_b.digest(), "PublicRoot digest reflects published Pen Nib counter");
+
+    // Mid-combat wrap-around to 0 (set_counter removes the key from BTreeMap) keeps known=1, value=0:
+    // Ancient Tea Set (1 -> 0 on turn 1 start) and Pen Nib (9 -> 0 on playing an Attack).
+    let wrap_cat = CombatTrainingCatalog::standard_from_json(serde_json::json!({
+        "catalog_schema_id": STANDARD_COMBAT_CATALOG_SCHEMA_ID,
+        "profile_id": STANDARD_COMBAT_PROFILE_ID,
+        "entries": [{
+            "id": "wrap", "character": "ironclad", "ascension": 0, "encounter": "cultist",
+            "hp": 80, "max_hp": 80, "gold": 99,
+            "deck": [
+                {"card": "strike", "upgrades": 0}, {"card": "strike", "upgrades": 0},
+                {"card": "strike", "upgrades": 0}, {"card": "strike", "upgrades": 0},
+                {"card": "strike", "upgrades": 0}
+            ],
+            "relics": ["ancient_tea_set", "pen_nib"],
+            "relic_counters": {"ancient_tea_set": 1, "pen_nib": 9},
+            "potions": [null, null, null]
+        }]
+    }).to_string().as_bytes()).unwrap();
+    let mut wrap = CombatTrainingSession::new_standard(wrap_cat, Partition::Test).unwrap();
+    let b0 = wrap.reset(Some(13), Some("wrap")).unwrap();
+    let g0 = b0.observation.group("relics").unwrap();
+    let cols = g0.shape[1];
+    assert_eq!((g0.known[1], g0.values[1]), (1, 0), "Ancient Tea Set fired on turn 1 (1 -> 0) stays known=1");
+    assert_eq!((g0.known[cols + 1], g0.values[cols + 1]), (1, 9), "Pen Nib starts at 9");
+    let play_attack = b0.observation.action_mask.iter().enumerate()
+        .find(|&(idx, m)| *m == 1 && vocab_name("verb", value(&b0.observation, "actions", idx, 0)).as_deref() == Some("play_card"))
+        .map(|(idx, _)| RunActionIndex(idx as i64))
+        .expect("legal Strike");
+    let b1 = wrap.step(b0.token, play_attack).unwrap().boundary;
+    let g1 = b1.observation.group("relics").unwrap();
+    assert_eq!((g1.known[cols + 1], g1.values[cols + 1]), (1, 0), "Pen Nib wrapped 9 -> 0 (key removed) stays known=1, value=0");
+}

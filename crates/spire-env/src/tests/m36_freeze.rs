@@ -46,14 +46,14 @@ pub(super) struct Pin { pub name: &'static str, pub seed: u64, pub steps: usize,
 
 /// The 8 from-start Heart routes, asserted inside `m36_heart::m36_heart_acceptance` (I2, Mn5).
 pub(super) const HEART_PINS: &[Pin] = &[
-    Pin { name: "Ironclad-A0", seed: 0xb0, steps: 326, terminal: "HeartVictory", ret: 200, digest: "5f31c0cd66674f0f0fca44bf3fb3f176d056c00e2f86570b6d850a680a69e9b8" },
+    Pin { name: "Ironclad-A0", seed: 0xb0, steps: 326, terminal: "HeartVictory", ret: 200, digest: "c638771eabf05bf5c395411db185b2223c1ebba59f2f9ee9559ecdebe01dc7e0" },
     Pin { name: "Ironclad-A20", seed: 0xb8, steps: 345, terminal: "HeartVictory", ret: 201, digest: "3848afe5c093bd6325fc8d5a2adcd14a86e664ecf7a34139f7ab089106d8cb54" },
     Pin { name: "Silent-A0", seed: 0xb1, steps: 331, terminal: "HeartVictory", ret: 200, digest: "3b13da0be4868081fa2e52452679a178d88265c4d3e964070d6de654bbb0768b" },
-    Pin { name: "Silent-A20", seed: 0xb9, steps: 333, terminal: "HeartVictory", ret: 201, digest: "67ef446c929a18e7e30cfc6499f7126f5f54dc084df28de7d38f9f7af386096c" },
-    Pin { name: "Defect-A0", seed: 0xb2, steps: 309, terminal: "HeartVictory", ret: 200, digest: "70adf7fcf5394c2e26e449ae367a45d14b813050c7499c4ec75e69dbdf757a87" },
-    Pin { name: "Defect-A20", seed: 0xba, steps: 329, terminal: "HeartVictory", ret: 201, digest: "645ef434ffcff74f9944fb7737f8b7d991d31a6c161688b63f9963a54975ab00" },
-    Pin { name: "Watcher-A0", seed: 0xb3, steps: 351, terminal: "HeartVictory", ret: 200, digest: "2eb747eaa4f2cf7c02134b5b574c429073f9e2c5ce586b823e3477af07c9102d" },
-    Pin { name: "Watcher-A20", seed: 0xbb, steps: 419, terminal: "HeartVictory", ret: 201, digest: "796349df66aeec0477a5941b77a882add4949bea7265fb364805770ee9296735" },
+    Pin { name: "Silent-A20", seed: 0xb9, steps: 333, terminal: "HeartVictory", ret: 201, digest: "f3832bb40dcfad7d69fd292fed6f897fd749035aee00bdd025cc8f791f276357" },
+    Pin { name: "Defect-A0", seed: 0xb2, steps: 309, terminal: "HeartVictory", ret: 200, digest: "fc1ec03ace05fe2f277883a63c5db29f9704e5c52b8c091cbaa9b59925d555a9" },
+    Pin { name: "Defect-A20", seed: 0xba, steps: 329, terminal: "HeartVictory", ret: 201, digest: "bff68827117c57730e8f87cffb28cc386087efda640e6c1a2268831009c1beaf" },
+    Pin { name: "Watcher-A0", seed: 0xb3, steps: 351, terminal: "HeartVictory", ret: 200, digest: "c9384539b9b37de731e9e186d81f51f45c7e89c56d0368b9b359c485ceb84518" },
+    Pin { name: "Watcher-A20", seed: 0xbb, steps: 419, terminal: "HeartVictory", ret: 201, digest: "c0ee98db1a97ff06ad169e929c18aef83033991a0478e345acce178897954bab" },
 ];
 
 fn hex(bytes: [u8; 32]) -> String { bytes.iter().map(|b| format!("{b:02x}")).collect() }
@@ -343,3 +343,88 @@ pub(super) const FROZEN_REPLAY_DIGESTS: &[(&str, u64, usize, &str, i64, &str)] =
     ("combat-v1/1", 0x1, 13, "terminated", 1000, "8bac07c2b82a0defe113084ce38f0891a4e57452b1e4b2e3e580b057cd78c10c"),
     ("combat-v1/2", 0x2, 12, "terminated", 1000, "4a49dbd30b73bb0dabed2ddae62a7a30aac1afece3c9c46cc626d96b311d030b"),
 ];
+
+/// spire-dtm (Option A, user decision 2026-11-30): every legacy frozen identity, fingerprint and replay digest
+/// (M9, M10, M10-policy, Gym66 v1/v2, combat-v1) stays byte-identical to pre-dtm v1.2.6.
+#[test]
+fn dtm_legacy_frozen_identities_and_digests_unchanged() {
+    const LEGACY_IDENTITIES: &[(&str, &str)] = &[
+        ("m9.observation_schema", "spire-gym-run-observation-v1"),
+        ("m9.observation_fingerprint", "270163f700c7ca19556898d14c22ca8d641b0ef6f5c757d80d0ca7983989981c"),
+        ("m9.rules", "spire-gym-native-m9-rules-v7"),
+        ("m9.content", "spire-gym-m9-ironclad-a0-captured-v1"),
+        ("m9.record", "spire-gym-run-replay-v1"),
+        ("m10.observation_schema", "spire-gym-run-observation-v2"),
+        ("m10.observation_fingerprint", "dccc7624c45898bc33e3fa682b620fd78ce70fe558d6db7624a888a7ed068c21"),
+        ("m10.rules", "spire-gym-native-m10-rules-v6"),
+        ("m10.content", "spire-gym-m10-ironclad-a0-captured-v1"),
+        ("m10.record", "spire-gym-run-replay-v2"),
+        ("m10_policy.observation_schema", "spire-gym-run-observation-v3"),
+        ("m10_policy.observation_fingerprint", "28d92d89c437eea7fdc260240585bca466dee1fd74b9b3eb38513d2b34b0be64"),
+        ("m10_policy.record", "spire-gym-run-replay-v3"),
+        ("gym66.view_v1", "spire-gym-combat-policy-view-v1"),
+        ("gym66.view_v1_fingerprint", "4c73f7de04d7b2875f473f8034c1cbacf984ea2d52d0a9428289c30cf1dff463"),
+        ("gym66.view_v2", "spire-gym-combat-policy-view-v2"),
+        ("gym66.view_v2_fingerprint", "5ba729fd1b10a067fb8fc5d777d78b47fc9526ec0af0030d6868a32b52a7824b"),
+        ("gym66.profile_v1", "ironclad-combat-v1"),
+        ("gym66.profile_v2", "ironclad-combat-v2"),
+        ("gym66.content_v1", "spire-gym-ironclad-combat-content-v1"),
+        ("gym66.content_v2", "spire-gym-ironclad-combat-content-v2"),
+        ("gym66.reward", "spire-gym-combat-outcome-reward-v1"),
+        ("combat_v1.observation_schema", "spire-lab-combat-observation-v1"),
+        ("combat_v1.observation_fingerprint", "8fd66d212259d2bdd27139988a772e1a6c223f8d65524f38c74174a0d0843357"),
+        ("combat_v1.record", "spire-lab-combat-reproduction-v1"),
+        ("combat_v1.seed_adapter", "spire-lab-env-seed-sha256-v1"),
+        ("combat_v1.content", "spire-lab-combat-reference-v2"),
+    ];
+    for &(k, v) in LEGACY_IDENTITIES {
+        assert!(FROZEN_IDENTITIES.contains(&(k, v)), "legacy identity changed: {k}");
+    }
+    const LEGACY_DIGESTS: &[(&str, u64, usize, &str, i64, &str)] = &[
+        ("m9", 0x3d, 90, "Death", 11, "1b934716df37dbb533f4d365845a3ca8060f9fe61ae1f265da48286f47f80fc5"),
+        ("m10", 0x3d, 36, "Death", 1, "09f1895faace4b8a09e588a5f898bf2777564dad3585941c50e913720f28ff8e"),
+        ("m10-policy", 0x3d, 36, "Death", 1, "5a6143ff45e970b64b362527fc0099760bee9c650cbad8dac2fb15c082fc4a6b"),
+        ("m9", 0x3e, 60, "Death", 12, "ddd2b08119d85fc3c68a1c7d0048681fe048630edf56e37dba89ad6eebc3f343"),
+        ("m10", 0x3e, 45, "Death", 6, "bce35b68609f71c17a12df3ca6f8d0edc9494cdf1193751f15e802d21d81915d"),
+        ("m10-policy", 0x3e, 45, "Death", 6, "0b79c8768bd4084ae55c12c67783d937c13c22d20d22539df24b41fa5c0c4b46"),
+        ("ironclad-combat-v1/a", 0x47, 14, "terminated", 1, "94c4cb9294ee578674c89356ec4a27b64320e9cdc6bc4aa553a61604a01be754"),
+        ("ironclad-combat-v1/b", 0x48, 11, "terminated", 1, "2591ac4cd9bc1741f0bf556ea0bcdc041a2bfdbc57de9840aa20544313863af0"),
+        ("ironclad-combat-v2/a", 0x47, 14, "terminated", 1, "34cc39805b048bd1022d92ef6e181db07d2a63c7a41ecfc89e374b5b9938ca70"),
+        ("ironclad-combat-v2/b", 0x48, 11, "terminated", 1, "52e525a54f3d97f19a710c3ceffab25f97cfba279691d0a1be6acc963cf97ab5"),
+        ("combat-v1/1", 0x1, 13, "terminated", 1000, "8bac07c2b82a0defe113084ce38f0891a4e57452b1e4b2e3e580b057cd78c10c"),
+        ("combat-v1/2", 0x2, 12, "terminated", 1000, "4a49dbd30b73bb0dabed2ddae62a7a30aac1afece3c9c46cc626d96b311d030b"),
+    ];
+    for row in LEGACY_DIGESTS {
+        assert!(FROZEN_REPLAY_DIGESTS.contains(row), "legacy replay digest changed: {}", row.0);
+    }
+    // Live legacy Gym66 ironclad-combat-v2 session: only Neow's Lament is known=1; legacy combat/internal
+    // relics (Burning Blood, Anchor, Red Skull, Self-Forming Clay) remain unknown (known=0, value=0).
+    let legacy_catalog = r#"{"profile_id":"ironclad-combat-v2","entries":[{"id":"legacy","encounter":"cultist","hp":80,"max_hp":80,"gold":50,"deck":[{"card":"strike","upgrades":0},{"card":"defend","upgrades":0}],"relics":["burning_blood","neows_lament","anchor","red_skull","self_forming_clay"],"relic_counters":{"neows_lament":3},"potions":[null,null,null]}]}"#;
+    let mut legacy = CombatTrainingSession::new(
+        CombatTrainingCatalog::from_json(legacy_catalog.as_bytes()).unwrap(),
+        Partition::Test,
+    ).unwrap();
+    let boundary = legacy.reset(Some(7), Some("legacy")).unwrap();
+    let relics = boundary.observation.group("relics").unwrap();
+    let cols = relics.shape[1];
+    let spec = combat_policy_observation_spec_v2().unwrap().descriptor();
+    let vocab = spec["vocabularies"]["relic"].as_array().unwrap();
+    // Neow's Lament decrements 3 -> 2 on battle start; the other 4 stay unknown (known=0, value=0).
+    let got: std::collections::BTreeMap<&str, (i8, i64)> = (0..5)
+        .map(|r| {
+            let name = vocab[relics.values[r * cols] as usize].as_str().unwrap();
+            (name, (relics.known[r * cols + 1], relics.values[r * cols + 1]))
+        })
+        .collect();
+    assert_eq!(
+        got,
+        std::collections::BTreeMap::from([
+            ("anchor", (0, 0)),
+            ("burning_blood", (0, 0)),
+            ("neows_lament", (1, 2)),
+            ("red_skull", (0, 0)),
+            ("self_forming_clay", (0, 0)),
+        ]),
+        "legacy Gym66 counter encoding unchanged"
+    );
+}

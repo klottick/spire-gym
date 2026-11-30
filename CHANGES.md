@@ -5,7 +5,36 @@ entries are retained in [observation vocabulary history](docs/observation-vocabu
 
 ## Unreleased
 
-No changes yet.
+- Changed (spire-dtm): Standard Run observations (dense and compact) and Standard combat views (dense and compact) now
+  publish player-visible persistent relic counters in the existing `relics.visible_counter` column (`known = 1` whenever
+  owned) for all 18 persistent relics matching the `combat_entry_resources` `relic_counters` convention:
+  `neows_lament`, `inserter`, `pen_nib`, `nunchaku`, `ink_bottle`, `happy_flower`, `incense_burner`, `sundial`, `girya`,
+  `tiny_chest`, `omamori`, `matryoshka`, `wing_boots`, `circlet` (numeric; absent-key default `0`, `1` for `circlet`),
+  plus `lizard_tail`, `maw_bank`, `nloths_hungry_face` (`0` unused/active, `1` used) and `ancient_tea_set` (`0` unarmed,
+  `1` armed). Previously only `neows_lament` and `inserter` were published. `du_vu_doll` (derived from `permanent_cards`),
+  combat-only counters and greyed states, and hidden internal latches remain unknown (`0 / known = 0`); see
+  [Standard Run API](docs/standard-run-api.md#observation).
+  - **Contract & compatibility (drop-in for epoch `gym-1.2.4`):** Observation values became known in an existing column
+    with no layout, dtype, bound, vocabulary or gameplay change. All schema IDs, observation/combat-view fingerprints,
+    `combat_entry_resources` fingerprint, Python API names and rules IDs (`spire-gym-native-standard-rules-v9`) remain
+    unchanged. Existing Standard `RunEpisodeRecord`s remain replayable.
+  - **Legacy frozen profiles:** M9 Run-v1, M10 Heart Run-v2, M10 policy Run-v3, Gym66 `ironclad-combat-v1`/`-v2` and
+    `combat-v1` stay byte-identical (all legacy identities, fingerprints and replay digests unchanged).
+  - **Public search:** `PublicRoot::digest()` changes for combat roots that own any of the 16 newly published relics
+    (because the root digest hashes the Standard combat view); roots without those relics are unchanged. Because
+    `PublicSearch` branch keys and `reachable_recipe` `sample_start` keys derive from `PublicRoot::digest()`, those
+    roots draw different valid sampled worlds for the same research or reset seed, so cross-build comparisons on roots
+    owning those relics will differ by design.
+  - **Re-pinned Standard digests:** All 36 `FROZEN_REPLAY_DIGESTS` (24 Standard + 12 legacy) are unchanged (0/24 short
+    Act-1 Standard episodes acquired one of the 16 newly published relics). Six of the eight supplied Standard
+    `HEART_PINS` (75% of full-run Heart routes) re-pinned with identical steps, terminal (`HeartVictory`) and return
+    (`Ironclad-A20` and `Silent-A0` unchanged):
+    - `Ironclad-A0` (`0xb0`, 326, 200): `5f31c0cd66674f0f0fca44bf3fb3f176d056c00e2f86570b6d850a680a69e9b8` → `c638771eabf05bf5c395411db185b2223c1ebba59f2f9ee9559ecdebe01dc7e0`
+    - `Silent-A20` (`0xb9`, 333, 201): `67ef446c929a18e7e30cfc6499f7126f5f54dc084df28de7d38f9f7af386096c` → `f3832bb40dcfad7d69fd292fed6f897fd749035aee00bdd025cc8f791f276357`
+    - `Defect-A0` (`0xb2`, 309, 200): `70adf7fcf5394c2e26e449ae367a45d14b813050c7499c4ec75e69dbdf757a87` → `fc1ec03ace05fe2f277883a63c5db29f9704e5c52b8c091cbaa9b59925d555a9`
+    - `Defect-A20` (`0xba`, 329, 201): `645ef434ffcff74f9944fb7737f8b7d991d31a6c161688b63f9963a54975ab00` → `bff68827117c57730e8f87cffb28cc386087efda640e6c1a2268831009c1beaf`
+    - `Watcher-A0` (`0xb3`, 351, 200): `2eb747eaa4f2cf7c02134b5b574c429073f9e2c5ce586b823e3477af07c9102d` → `c9384539b9b37de731e9e186d81f51f45c7e89c56d0368b9b359c485ceb84518`
+    - `Watcher-A20` (`0xbb`, 419, 201): `796349df66aeec0477a5941b77a882add4949bea7265fb364805770ee9296735` → `c0ee98db1a97ff06ad169e929c18aef83033991a0478e345acce178897954bab`
 
 ## 1.2.6 — effective at the commit tagged v1.2.6
 

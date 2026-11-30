@@ -330,3 +330,33 @@ def test_sjh_held_malaise_reports_bound_only_on_dispatch():
             env.step(action)
         assert caught.value.bound == expected
         assert env.fault_cause()["bound"] == expected
+
+
+def test_dtm_standard_combat_publishes_visible_relic_counters():
+    row = entry("dtm-counters", character="ironclad", encounter="cultist", deck=["strike"] * 5)
+    row["relics"] = [
+        "burning_blood", "pen_nib", "girya", "lizard_tail", "maw_bank",
+        "circlet", "du_vu_doll", "kunai", "orange_pellets",
+    ]
+    row["relic_counters"] = {"pen_nib": 9, "lizard_tail": 1}
+    with StandardCombatEnv(catalog(row), partition="test") as env:
+        obs, _ = env.reset(seed=11)
+        vocab = env.observation_spec()["vocabularies"]["relic"]
+        relics = obs["relics"]
+        known = obs["relics_known"]
+        occ = obs["relics_occupied"]
+        got = {
+            vocab[int(relics[i, 0])]: (int(known[i, 1]), int(relics[i, 1]))
+            for i in range(len(occ)) if int(occ[i]) == 1
+        }
+        assert got == {
+            "burning_blood": (0, 0),
+            "pen_nib": (1, 9),
+            "girya": (1, 0),
+            "lizard_tail": (1, 1),
+            "maw_bank": (1, 0),
+            "circlet": (1, 1),
+            "du_vu_doll": (0, 0),
+            "kunai": (0, 0),
+            "orange_pellets": (0, 0),
+        }
