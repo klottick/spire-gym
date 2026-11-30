@@ -1,6 +1,14 @@
 # Work status
 
-## Current snapshot — 2026-11-29, release 1.2.6
+## Current snapshot — 2026-11-30, release 1.2.7
+
+- Version 1.2.7 publishes the persistent relic counters a player can see in the original game in Standard Run and
+  Standard combat observations (PR #136). Rules IDs remain Standard v9, M10 (and Gym66) v6 and M9 v7. Fingerprints
+  and frozen replay digests are unchanged; six Standard Heart pins are re-pinned. See the
+  [1.2.7 release notes](releases/v1.2.7.md) and [CHANGES](../CHANGES.md).
+- The tag, the post-merge build packet and the published artifact identities follow the release merge.
+
+## Snapshot — 2026-11-29, release 1.2.6
 
 - Version 1.2.6 fixes a Standard public-search fault under Runic Dome, where hidden-move stand-ins ignored the Spire
   Shield and Spire Spear move cycles, and adds a closed `fault_class` to redacted search faults (PR #134). Rules IDs
