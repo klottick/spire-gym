@@ -92,22 +92,24 @@ fn x3q_w5_fire_breathing_queued_thorns_keep_their_queued_amount() {
     s.step(b.token, RunActionIndex(ix as i64)).unwrap();
 }
 
-/// F2-C: a combat issues at most 999 card identities (deck included). Reaching that bound is the engine's typed
-/// bound on every generation path; the Corrupt Heart's status cards used to report it as `Invariant`.
-/// (The original has no such cap; this is a documented engine limit.)
+/// F2-C, superseded by spire-k79: these two minimal entries used to reach the 999-identity bound (the Corrupt Heart's
+/// status cards, Chrysalis). The original has no such cap; the runtime bound is now 32,767, so both continue.
 #[test]
-fn x3q_issued_card_bound_is_typed_on_the_create_card_path() {
+fn k79_create_card_paths_continue_past_999_identities() {
+    // spire-k79: the runtime issuance bound is 32,767, so these former 999-identity faults are ordinary steps.
+    let rows = |o: &RunObservation| o.group("combat_cards").unwrap().occupied.as_ref().unwrap().iter().filter(|v| **v != 0).count();
     let mut s = session(entry("heart995", "ironclad", "corrupt_heart", cards(&vec!["strike"; 995])));
     let b = s.reset(Some(1), None).unwrap();
     let end = verb_index(&b.observation, "end_turn").unwrap();
-    let e = s.step(b.token, RunActionIndex(end as i64)).unwrap_err();
-    assert_eq!(e.engine_bound(), Some(spire_core::combat::EngineBound::new("issued_combat_cards", 999, 1_000)), "{e:?}");
-    // Generation through `Generate` (Chrysalis) is the same typed boundary.
+    let r = s.step(b.token, RunActionIndex(end as i64)).unwrap();
+    assert!(!r.terminated);
+    assert_eq!(rows(&r.boundary.observation), 1_000, "the Heart's five status cards are published rows");
+    // Generation through `Generate` (Chrysalis) continues the same way.
     let mut s = session(entry("chrysalis997", "ironclad", "jaw_worm", cards(&vec!["chrysalis"; 997])));
     let b = s.reset(Some(1), None).unwrap();
     let play = verb_index(&b.observation, "play_card").unwrap();
-    let e = s.step(b.token, RunActionIndex(play as i64)).unwrap_err();
-    assert_eq!(e.engine_bound(), Some(spire_core::combat::EngineBound::new("issued_combat_cards", 999, 1_000)), "{e:?}");
+    let r = s.step(b.token, RunActionIndex(play as i64)).unwrap();
+    assert_eq!(rows(&r.boundary.observation), 1_000, "three generated skills join 997 cards");
 }
 
 /// F2-D (W5 m38e_0044, minimised): Neow's Lament leaves every enemy at 1 HP; Mercury Hourglass kills the Reptomancer and a
@@ -203,12 +205,15 @@ fn x3q_more_shop_rows_than_the_dense_offers_capacity_is_a_typed_capacity_fault()
 
 #[test]
 fn sjh_potion_remains_selectable_at_the_issued_identity_limit() {
+    // spire-k79: a 999-card deck is no longer at the issuance limit; Cunning Potion's Shivs are ordinary runtime work.
     let mut supplied = entry("full-deck", "silent", "jaw_worm", cards(&vec!["strike_g"; 999]));
     supplied["potions"] = json!(["cunning_potion", null, null]);
     let mut session = session(supplied);
     let boundary = session.reset(Some(7), None).unwrap();
     let potion = verb_index(&boundary.observation, "use_potion").expect("legal potion at an exhausted allocator");
-    let error = session.step(boundary.token, RunActionIndex(potion as i64)).unwrap_err();
-    assert_eq!(error.engine_bound(), Some(spire_core::combat::EngineBound::new("issued_combat_cards", 999, 1_000)));
-    assert_eq!(session.fault_cause(), Some(error));
+    let step = session.step(boundary.token, RunActionIndex(potion as i64)).unwrap();
+    assert!(!step.terminated);
+    assert_eq!(session.fault_cause(), None);
+    let rows = step.boundary.observation.group("combat_cards").unwrap().occupied.as_ref().unwrap().iter().filter(|v| **v != 0).count();
+    assert!(rows > 999, "the potion's Shivs are published rows past the old cap ({rows})");
 }

@@ -53,14 +53,15 @@ fn m15_card_offer_skip_is_source_specific_and_resumes_the_existing_queue_once() 
 fn m15_card_offer_delivery_fault_keeps_first_copy_cursor_and_first_fault() {
     let mut c=super::full_runtime::entered_combat(3,3,|_|{});
     c.enqueue_native_effects(vec![offer(true)],None).unwrap();
-    for instance in 1000..1995 {
-        let card=card_state::generated(CardId::Slice,CardInstanceId(instance),0).unwrap();
+    let mut instance=1000;
+    while c.state.card_ids_issued.len()<super::k79_issued_identities::LIMIT-1 {
+        let card=card_state::generated(CardId::Slice,CardInstanceId(instance),0).unwrap();instance+=1;
         c.state.card_ids_issued.insert(card_state::handle(card.instance));c.state.inactive_cards.push(model::OwnedCard::Full(card));
     }
-    assert_eq!(c.state.card_ids_issued.len(),998);
+    assert_eq!(c.state.card_ids_issued.len(),super::k79_issued_identities::LIMIT-1);
     let error=c.step_full(&CombatAction::ChooseCardOffer{index:0}).unwrap_err();
     assert!(matches!(error,crate::run::RunError::Faulted(_)));
-    assert_eq!(c.state.card_ids_issued.len(),999);
+    assert_eq!(c.state.card_ids_issued.len(),super::k79_issued_identities::LIMIT);
     assert_eq!(c.state.piles.hand.iter().filter_map(model::OwnedCard::full).filter(|card|card.id==CardId::Slice).count(),1);
     assert!(matches!(c.state.current.as_ref().map(|effect|&effect.kind),Some(EffectKind::DeliverCardOffer{copies:2,next:1,..})));
     let before=c.snapshot();assert_eq!(c.step_full(&CombatAction::ChooseCardOffer{index:0}),Err(error));assert_eq!(c.snapshot(),before);

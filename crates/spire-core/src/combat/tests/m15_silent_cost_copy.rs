@@ -606,13 +606,13 @@ fn m15_review_endless_snapshot_retains_source_and_template_on_id_exhaustion() {
     let mut c=fight("setup",0);add(&mut c,"endless_agony",140,Zone::Draw);
     c.state.piles.draw.last_mut().unwrap().full_mut().unwrap().local.turn_cost=Some(3);
     c.state.player_full_powers.push(FullPowerEntry{id:FullPowerId("confused"),state:PowerState{amount:1,skip_first:false,monster_source_grace:false}});
-    c.state.card_ids_issued=(1..=999).map(|n|card_state::handle(CardInstanceId(n))).collect();
+    c.state.card_ids_issued=(1..=super::k79_issued_identities::LIMIT as u64).map(|n|card_state::handle(CardInstanceId(n))).collect();
     let result=c.enqueue_native_effects(vec![Effect{source:Source::None,target:Some(Actor::Player),kind:EffectKind::Draw(1)}],None);
     assert!(matches!(result,Err(crate::run::RunError::Faulted(_))));
     let current=c.state.current.as_ref().unwrap();assert_eq!(current.source,Source::Card(card_state::handle(CardInstanceId(140))));
     let EffectKind::Silent(cards::SilentEffect::EndlessAgonyCopy{card,template})=&current.kind else{panic!("captured draw-copy must retain first-fault custody")};
     assert_eq!(*card,card_state::handle(CardInstanceId(140)));assert_eq!(template.local.turn_cost,Some(3));assert_eq!(template.local.randomized_cost,None);
-    assert_eq!(live(&c,140).local.turn_cost,Some(2));assert_eq!(c.state.card_ids_issued.len(),999);
+    assert_eq!(live(&c,140).local.turn_cost,Some(2));assert_eq!(c.state.card_ids_issued.len(),super::k79_issued_identities::LIMIT);
 }
 
 #[test]

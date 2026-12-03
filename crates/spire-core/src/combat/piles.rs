@@ -167,32 +167,27 @@ pub(super) fn apply_effect(state: &mut State, effect: &Effect) -> Result<(), Eff
     Ok(())
 }
 
-/// A combat issues at most 999 card identities (deck included; identities are never reused). Reaching that bound is the
-/// engine's typed bound on every generation path (spire-3xq F2-C); the original has no such cap.
+/// A full-runtime combat issues at most `issue_limit` card identities (deck included; identities are never reused):
+/// [`super::model::ISSUED_COMBAT_CARDS_LIMIT`], or 999 during a standalone Standard opening (spire-k79). Reaching it is
+/// the engine's typed bound on every generation path (spire-3xq F2-C); the original has no such cap.
 fn issued_card_capacity(state: &State) -> Result<(), InputError> {
-    if state.card_ids_issued.len() >= 999 {
+    let limit = state.card_ids_issued.issue_limit();
+    if state.card_ids_issued.len() >= limit as usize {
         return Err(InputError::Bound(super::EngineBound::new(
-            "issued_combat_cards", 999, state.card_ids_issued.len() as i128 + 1,
+            "issued_combat_cards", i128::from(limit), state.card_ids_issued.len() as i128 + 1,
         )));
     }
     Ok(())
 }
 
+/// The next identity is the issued numeric maximum + 1 (O(1); spire-k79), with the existing typed guards in order:
+/// runtime, issuance bound, non-numeric issued id, `combat_card_identity` overflow, collision.
 pub(super) fn next_generated_instance(state: &State) -> Result<super::CardInstanceId, InputError> {
     if !state.full_runtime {
         return Err(InputError::Unsupported("generated card count/runtime boundary".into()));
     }
     issued_card_capacity(state)?;
-    let mut maximum = 0_u64;
-    for handle in &state.card_ids_issued {
-        let issued = handle.as_str().parse::<u64>()
-            .map_err(|_| InputError::Invariant("issued full card id is not unsigned numeric".into()))?;
-        maximum = maximum.max(issued);
-    }
-    let next = maximum.checked_add(1)
-        .ok_or_else(|| InputError::Bound(super::EngineBound::new(
-            "combat_card_identity", i128::from(u64::MAX), i128::from(maximum) + 1,
-        )))?;
+    let next = state.card_ids_issued.next_numeric()?;
     let handle = CardHandle::parse(&next.to_string())?;
     if state.card_ids_issued.contains(&handle) {
         return Err(InputError::Invariant("generated card identity collision".into()));
@@ -749,7 +744,7 @@ pub(super) fn draw_action(state:&mut State,effect:&Effect,requested:i32,clear_hi
             let room = 10usize.checked_sub(state.piles.hand.len())
                 .ok_or_else(|| InputError::Invariant("hand exceeds cap".into()))?;
             // Read sizes at dispatch, not when this work was constructed. Total
-            // cards is bounded by 999, and requested was validated in 0..=10.
+            // cards is bounded by the issuance limit (32,767), and requested was validated in 0..=10.
             let count = (*requested as usize).min(room)
                 .min(state.piles.draw.len() + state.piles.discard.len());
             if count > state.piles.draw.len() {

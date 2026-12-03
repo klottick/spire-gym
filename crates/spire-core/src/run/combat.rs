@@ -417,6 +417,12 @@ impl Run {
 
     /// `enter_owned` with M34s-c synthetic-position enemy setup overrides (design §4.8 (1)).
     pub(super) fn enter_owned_with(&mut self, encounter:EncounterId, origin:CombatOrigin, overrides:&[enemies::EnemySetupOverride]) -> Result<RunTransition,RunError> {
+        self.enter_owned_with_opening_limit(encounter,origin,overrides,crate::combat::ISSUED_COMBAT_CARDS_LIMIT)
+    }
+
+    /// `enter_owned_with` whose native opening issues at most `opening_issue_limit` identities (spire-k79; only the
+    /// standalone Standard entry passes 999).
+    pub(super) fn enter_owned_with_opening_limit(&mut self, encounter:EncounterId, origin:CombatOrigin, overrides:&[enemies::EnemySetupOverride], opening_issue_limit:u32) -> Result<RunTransition,RunError> {
         if let Some(fault)=&self.state.fault { return Err(RunError::Faulted(fault.clone())); }
         if self.state.terminal.is_some() { return Err(RunError::Terminal); }
         if self.state.combat.is_some() || self.state.active_combat.is_some()
@@ -436,7 +442,7 @@ impl Run {
         let _observation_entry=crate::combat::observe::permit_entry(std::ptr::from_ref(self) as usize);
         // Public knowledge is maintained only where the profile publishes it (final review M7; PM ruling).
         let public_knowledge=super::rooms::is_standard(&self.state)||self.state.combat_scope.is_some();
-        let (mut combat,fault)=match Combat::enter_with_public_knowledge(entry,&mut items,public_knowledge) {
+        let (mut combat,fault)=match Combat::enter_with_opening_limit(entry,&mut items,public_knowledge,opening_issue_limit) {
             Ok(combat)=>(combat,None),
             Err(CombatEntryFailure::Rejected(error))=> {
                 items.expect("rejected entry retained owner").return_to_run(&mut self.state)?;

@@ -19,6 +19,153 @@ impl CardHandle {
     pub fn as_str(&self) -> &str { &self.0 }
 }
 
+/// Card identities a full-runtime combat may issue in total: the entry deck and every identity issued since, never
+/// reused (spire-k79). The original assigns each card a random UUID and has no cap; this typed bound only keeps memory
+/// and the u16 public-knowledge counters (`knowledge.rs`, at most 65,534 classes or copies) far out of reach.
+pub(crate) const ISSUED_COMBAT_CARDS_LIMIT: u32 = 32_767;
+
+/// The issued card identities of one combat (spire-k79). The handle set is private and only grows through [`insert`]
+/// or is rebuilt whole through `FromIterator`/`From`, so the numeric maximum the allocator reads is always exactly
+/// `max(parse::<u64>(handle))` over the set: next = max + 1 in O(1), as the original O(n) scan returned. Equality and
+/// Debug see only the handle set. `issue_limit` is a transient entry-phase limit (a standalone Standard opening issues at
+/// most 999), not combat state: it is excluded from equality and Debug.
+///
+/// [`insert`]: IssuedCards::insert
+#[derive(Clone)]
+pub(crate) struct IssuedCards {
+    handles: BTreeSet<CardHandle>,
+    numeric_max: Option<u64>,
+    non_numeric: usize,
+    issue_limit: u32,
+}
+
+impl Default for IssuedCards {
+    fn default() -> Self {
+        Self { handles: BTreeSet::new(), numeric_max: None, non_numeric: 0, issue_limit: ISSUED_COMBAT_CARDS_LIMIT }
+    }
+}
+
+impl IssuedCards {
+    fn record(&mut self, numeric: Option<u64>) {
+        match numeric {
+            Some(value) => self.numeric_max = Some(self.numeric_max.map_or(value, |max| max.max(value))),
+            None => self.non_numeric += 1,
+        }
+    }
+
+    /// Issue `handle`; the derived maximum moves only when the handle is new.
+    pub(crate) fn insert(&mut self, handle: CardHandle) -> bool {
+        let numeric = handle.as_str().parse::<u64>().ok();
+        let inserted = self.handles.insert(handle);
+        if inserted { self.record(numeric); }
+        inserted
+    }
+
+    /// The next numeric identity: the existing allocator's typed results (a non-numeric issued id is an Invariant, an
+    /// id above `u64::MAX` the `combat_card_identity` bound).
+    pub(in crate::combat) fn next_numeric(&self) -> Result<u64, InputError> {
+        if self.non_numeric > 0 {
+            return Err(InputError::Invariant("issued full card id is not unsigned numeric".into()));
+        }
+        let maximum = self.numeric_max.unwrap_or(0);
+        maximum.checked_add(1).ok_or_else(|| InputError::Bound(EngineBound::new(
+            "combat_card_identity", i128::from(u64::MAX), i128::from(maximum) + 1,
+        )))
+    }
+
+    pub(in crate::combat) fn issue_limit(&self) -> u32 { self.issue_limit }
+
+    /// Only the native entry sets this: the opening limit on entry, then [`ISSUED_COMBAT_CARDS_LIMIT`] at the opening
+    /// boundary.
+    pub(in crate::combat) fn set_issue_limit(&mut self, limit: u32) {
+        debug_assert!((1..=ISSUED_COMBAT_CARDS_LIMIT).contains(&limit));
+        self.issue_limit = limit;
+    }
+
+    #[cfg(test)]
+    pub(crate) fn remove(&mut self, handle: &CardHandle) -> bool {
+        let removed = self.handles.contains(handle);
+        if removed { self.rebuild_without(handle); }
+        removed
+    }
+
+    #[cfg(test)]
+    pub(crate) fn clear(&mut self) { *self = Self { issue_limit: self.issue_limit, ..Self::default() }; }
+
+    #[cfg(test)]
+    fn rebuild_without(&mut self, handle: &CardHandle) {
+        let limit = self.issue_limit;
+        *self = self.handles.iter().filter(|h| *h != handle).cloned().collect();
+        self.issue_limit = limit;
+    }
+
+    /// Test oracle: the pre-k79 allocator's O(n) parse-all scan.
+    #[cfg(test)]
+    pub(crate) fn next_numeric_by_scan(&self) -> Result<u64, InputError> {
+        let mut maximum = 0_u64;
+        for handle in &self.handles {
+            let issued = handle.as_str().parse::<u64>()
+                .map_err(|_| InputError::Invariant("issued full card id is not unsigned numeric".into()))?;
+            maximum = maximum.max(issued);
+        }
+        maximum.checked_add(1).ok_or_else(|| InputError::Bound(EngineBound::new(
+            "combat_card_identity", i128::from(u64::MAX), i128::from(maximum) + 1,
+        )))
+    }
+
+    #[cfg(test)]
+    pub(crate) fn rebuilds() -> usize { ISSUED_REBUILDS.with(std::cell::Cell::get) }
+}
+
+#[cfg(test)]
+thread_local! { static ISSUED_REBUILDS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) }; }
+
+impl std::ops::Deref for IssuedCards {
+    type Target = BTreeSet<CardHandle>;
+    fn deref(&self) -> &Self::Target { &self.handles }
+}
+
+impl<'a> IntoIterator for &'a IssuedCards {
+    type Item = &'a CardHandle;
+    type IntoIter = std::collections::btree_set::Iter<'a, CardHandle>;
+    fn into_iter(self) -> Self::IntoIter { self.handles.iter() }
+}
+
+impl FromIterator<CardHandle> for IssuedCards {
+    fn from_iter<I: IntoIterator<Item = CardHandle>>(iter: I) -> Self {
+        #[cfg(test)]
+        ISSUED_REBUILDS.with(|count| count.set(count.get() + 1));
+        let mut issued = Self::default();
+        for handle in iter { issued.insert(handle); }
+        issued
+    }
+}
+
+impl From<BTreeSet<CardHandle>> for IssuedCards {
+    fn from(handles: BTreeSet<CardHandle>) -> Self { handles.into_iter().collect() }
+}
+
+impl<const N: usize> From<[CardHandle; N]> for IssuedCards {
+    fn from(handles: [CardHandle; N]) -> Self { handles.into_iter().collect() }
+}
+
+/// The derived fields are a function of the handle set; `issue_limit` is deliberately excluded (entry-phase only).
+impl PartialEq for IssuedCards {
+    fn eq(&self, other: &Self) -> bool { self.handles == other.handles }
+}
+impl Eq for IssuedCards {}
+impl PartialEq<BTreeSet<CardHandle>> for IssuedCards {
+    fn eq(&self, other: &BTreeSet<CardHandle>) -> bool { self.handles == *other }
+}
+impl PartialEq<IssuedCards> for BTreeSet<CardHandle> {
+    fn eq(&self, other: &IssuedCards) -> bool { *self == other.handles }
+}
+
+/// Debug prints exactly the handle set, keeping `State`'s Debug (and `snapshot::compare`) byte-identical.
+impl fmt::Debug for IssuedCards {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result { self.handles.fmt(f) }
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct EnemyHandle(String);
 
@@ -518,7 +665,7 @@ impl Default for ColorlessState {
 #[derive(Clone, PartialEq, Eq)]
 pub(super) struct State {
     pub content_id: String, pub phase: Phase, pub turn: u32, pub player: PlayerState,
-    pub enemies: Vec<EnemyState>, pub piles: OwnedPiles, pub card_ids_issued: BTreeSet<CardHandle>,
+    pub enemies: Vec<EnemyState>, pub piles: OwnedPiles, pub card_ids_issued: IssuedCards,
     pub rng: CombatRng, pub pending: VecDeque<Effect>, pub current: Option<Effect>,
     pub in_play: Option<OwnedCard>, pub resolved_effects: u32, pub public: PublicKnowledge,
     pub outcome: Option<Outcome>, pub fault: Option<FaultRecord>,

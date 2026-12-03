@@ -1,3 +1,5 @@
+mod k79_issued_identities;
+mod k79_standalone_opening;
 mod rng_contract;
 mod support;
 mod entry_replay;

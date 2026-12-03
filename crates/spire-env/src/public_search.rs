@@ -85,14 +85,16 @@ fn redact(e: Error) -> Error { match e { Error::Core(core) => redacted(core), e 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SearchLimits { pub max_live_branches: usize, pub max_branches: u64, pub max_steps_per_branch: u64, pub max_total_steps: u64 }
 pub const SEARCH_HARD_CAPS: SearchLimits = SearchLimits { max_live_branches: 4_096, max_branches: 1 << 20, max_steps_per_branch: 100_000, max_total_steps: 100_000_000 };
-/// Estimated heap bytes of one combat-scope Run (final review I2, v2): the counting allocator of the spire-env test binary
-/// measured at most 12,889 bytes (draw knowledge included) for a root at the first Act 3 boss of the supplied routes, 4
-/// characters × {A0, A20}, and at standalone starts (`m34s_search_measure`); about 5× headroom. The Run's inline size is
-/// counted separately (the boxed branch record). A measured estimate: the one term of the bound that is not structural.
-pub const BRANCH_RUN_BYTES_ESTIMATE: u64 = 64 * 1024;
-/// 372,632 bytes peak excluding knowledge in the 999-card and high-generation heap probes.
-/// Round two times the sample peak to the next 64 KiB; this estimates the measured envelope.
-const COMPACT_RUN_ESTIMATE: u64 = 768 * 1024;
+/// Estimated heap bytes of one combat-scope Run, draw knowledge excluded (counted against `KNOWLEDGE_BYTES_CAP`). The
+/// counting allocator of the spire-env test binary measured at most 12,889 bytes (knowledge included) at the first Act 3
+/// boss of the supplied routes, 4 characters × {A0, A20}, and at standalone starts (`m34s_search_measure`); spire-k79
+/// measured 390,366 bytes at a 999-card root and 408,113 bytes peak past 999 identities (1,024 published rows, a Mask
+/// branch extended past a full-view overflow, retained purged copies; `k79_search_heap_past_999_identities`). Two times
+/// that peak, rounded up to 64 KiB. The Run's inline size is counted separately (the boxed branch record). A measured
+/// estimate of the sampled envelope: the one term of the bound that is not structural.
+pub const BRANCH_RUN_BYTES_ESTIMATE: u64 = 832 * 1024;
+/// The compact layout's per-Run estimate: the same measured envelope and rounding as [`BRANCH_RUN_BYTES_ESTIMATE`].
+const COMPACT_RUN_ESTIMATE: u64 = 832 * 1024;
 /// Bytes one entry of an ordered collection holding a `u64` (and a `value_bytes` value) can take (final review v2 I2): a
 /// B-tree node other than the root holds at least 5 of its 11 slots, so an entry takes at most 11/5 of its slot plus its
 /// share of the node header and child edges; 3 × (8 + `value_bytes`) + 48 bounds that, allocator header included. The

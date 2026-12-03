@@ -48,6 +48,7 @@ pub use model::{AccessError, Action, Actor, CardHandle, CardInstance, CombatRng,
     PowerState, PublicKnowledge, PendingSelection, SelectionResume, ResolveMarks, ManualDiscardOrigin, RestoreError, Scenario, Source, StepError, Transition,
      TransitionStatus, PlayerFacing, EncounterSide};
 pub use engine::{Combat, CombatEntryFailure};
+pub(crate) use model::ISSUED_COMBAT_CARDS_LIMIT;
 pub use enemies::{EnemyMemory, MoveSelection};
 pub use enemies::act1::thieves::{ThiefEffect,ThiefMemory,ThiefGoldState,StolenGoldReceipt};
 pub use view::{CardLifecycleView,WatcherCardValues,StanceChoiceView,CardView, PlayerView, EnemyView, PublicView, PublicProjection, CombatPublic, CombatExit, LiveCardView, StasisCardView, SelectionView, CombatCardOfferView, KnownDrawCardView, FullEnemyView, FullPlayerView, FullPowerView, CharacterCombatView, CombatInventoryView, EncounterFacingView, EncounterActorView};

@@ -134,19 +134,19 @@ fn m10_dual_wield_children_overflow_to_discard_at_real_hand_cap(){
 #[test]
 fn m10_dual_wield_partial_allocation_fault_retains_first_child_and_never_retries(){
     let mut combat=dual_wield_combat(true);
-    let missing=998-combat.state.card_ids_issued.len();
+    let missing=super::k79_issued_identities::LIMIT-1-combat.state.card_ids_issued.len();
     for offset in 0..missing{
         let instance=CardInstanceId(1000+offset as u64);let handle=card_state::handle(instance);
         combat.state.card_ids_issued.insert(handle);
         combat.state.piles.draw.push(OwnedCard::Full(card_state::permanent(CardId::Defend,instance,0)));
     }
-    assert_eq!(combat.state.card_ids_issued.len(),998);
+    assert_eq!(combat.state.card_ids_issued.len(),super::k79_issued_identities::LIMIT-1);
     assert!(engine::validate_runtime(&combat.state).is_ok());
     let parent=combat.state.piles.hand.iter().find_map(|owned|owned.full().filter(|card|card.id==CardId::DualWield).map(|card|card.instance.0)).unwrap();
     assert!(combat.step_full(&CombatAction::PlayCard{instance:parent,target:None}).is_err());
     assert!(combat.fault_record().is_some());
     assert!(combat.state.in_play.as_ref().is_some_and(|card|card.full().is_some_and(|live|live.instance.0==parent)));
-    assert_eq!(combat.state.card_ids_issued.len(),999);
+    assert_eq!(combat.state.card_ids_issued.len(),super::k79_issued_identities::LIMIT);
     assert_eq!(combat.state.piles.hand.iter().chain(&combat.state.piles.discard).filter_map(OwnedCard::full)
         .filter(|card|card.copy_provenance==card_state::CopyProvenance::StatEquivalent).count(),1);
     let retained=combat.state.clone();
@@ -207,13 +207,13 @@ fn m10_multi_dual_wield_allocation_fault_retains_replaced_source_and_exact_selec
     *power=card_state::permanent(CardId::Inflame,source_id,0);
     let parent=combat.state.piles.hand.iter().find_map(|owned|owned.full()
         .filter(|card|card.id==CardId::DualWield).map(|card|card.instance.0)).unwrap();
-    let missing=998-combat.state.card_ids_issued.len();
+    let missing=super::k79_issued_identities::LIMIT-1-combat.state.card_ids_issued.len();
     for offset in 0..missing{
         let instance=CardInstanceId(1000+offset as u64);let handle=card_state::handle(instance);
         combat.state.card_ids_issued.insert(handle);
         combat.state.piles.draw.push(OwnedCard::Full(card_state::permanent(CardId::Defend,instance,0)));
     }
-    assert_eq!(combat.state.card_ids_issued.len(),998);
+    assert_eq!(combat.state.card_ids_issued.len(),super::k79_issued_identities::LIMIT-1);
     assert!(engine::validate_runtime(&combat.state).is_ok());
 
     combat.step_full(&CombatAction::PlayCard{instance:parent,target:None}).unwrap();
@@ -223,7 +223,7 @@ fn m10_multi_dual_wield_allocation_fault_retains_replaced_source_and_exact_selec
     assert!(combat.state.in_play.as_ref().is_some_and(|card|card.full().is_some_and(|live|live.instance.0==parent)));
     assert!(combat.state.inactive_cards.iter().any(|card|card.full().is_some_and(|live|live.instance==source_id)));
     assert!(!combat.state.piles.all(combat.state.in_play.as_ref()).any(|card|card.handle()==card_state::handle(source_id)));
-    assert_eq!(combat.state.card_ids_issued.len(),999);
+    assert_eq!(combat.state.card_ids_issued.len(),super::k79_issued_identities::LIMIT);
     let accepted=combat.state.piles.hand.iter().filter_map(OwnedCard::full)
         .filter(|card|card.copy_provenance==card_state::CopyProvenance::StatEquivalent).collect::<Vec<_>>();
     assert_eq!(accepted.len(),1);

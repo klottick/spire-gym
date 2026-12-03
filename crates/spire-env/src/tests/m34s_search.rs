@@ -739,3 +739,116 @@ fn failed_branch_creation_retains_nothing() {
     let zero = arena.branch(Some(0)).unwrap();
     assert_eq!(arena.decision(b).unwrap().observation, arena.decision(zero).unwrap().observation, "auto index 0 was not consumed by the failures");
 }
+
+/// spire-k79: retained Run heap past the old 999-identity cap, for dense and compact (Bounds) search: roots, branches
+/// stepped through Full and Mask views (including a compact Mask branch extended past a full-view `combat_cards`
+/// overflow), forks, and a branch retaining purged copies as inactive owned cards. Asserts the probe states, prints the
+/// measured envelope and gates both published per-Run estimates at twice it; the probes bound only these states.
+#[test]
+fn k79_search_heap_past_999_identities() {
+    use super::standard_exact_cost::retained_bytes;
+    use super::m39b_compact_combat::standard_catalog;
+    let field = |group: &str, name: &str| {
+        let d = crate::standard_combat_observation_spec(&RunCapacities::standard_default()).unwrap().descriptor();
+        let t = d["tensors"].as_array().unwrap().iter().find(|t| t["key"] == group).unwrap().clone();
+        t["fields"].as_array().unwrap().iter().position(|f| f == name).unwrap()
+    };
+    let card_kind = |name: &str| standard_vocab_manifest()["families"]["card"].as_array().unwrap().iter().position(|v| v == name).unwrap() as i64;
+    let (row_col, kind_col) = (field("actions", "source_row"), field("combat_cards", "card_kind"));
+    // The legal play of `card` in a full view.
+    let play = |o: &RunObservation, card: &str| -> usize {
+        let a = o.group("actions").unwrap(); let aw = *a.shape.last().unwrap();
+        let c = o.group("combat_cards").unwrap(); let cw = *c.shape.last().unwrap();
+        legal(o).into_iter().find(|i| verb(o, *i).as_deref() == Some("play_card")
+            && c.values[a.values[i * aw + row_col] as usize * cw + kind_col] == card_kind(card)).unwrap_or_else(|| panic!("no legal {card}"))
+    };
+    let c = |card: &str| json!({"card": card, "upgrades": 0, "misc": 0});
+    let transmutation = |energy: i32| {
+        let mut deck = vec![c("strike"); 998]; deck.push(c("transmutation"));
+        json!({"id": "k79", "character": "ironclad", "ascension": 0, "encounter": "jaw_worm", "hp": 999, "max_hp": 999, "gold": 0,
+            "deck": deck, "relics": [], "potions": [null, null, null],
+            "position": {"player": {"energy": energy}, "piles": {"hand": [c("transmutation")], "draw": vec![c("strike"); 998]}}})
+    };
+    let purge = {
+        let mut deck = vec![c("strike"); 994]; deck.extend(vec![c("double_tap"); 5]);
+        let mut hand = vec![c("double_tap"); 5]; hand.extend(vec![c("strike"); 5]);
+        json!({"id": "k79", "character": "ironclad", "ascension": 0, "encounter": "corrupt_heart", "hp": 999, "max_hp": 999, "gold": 0,
+            "deck": deck, "relics": [], "potions": [null, null, null],
+            "position": {"player": {"energy": 999}, "piles": {"hand": hand, "draw": vec![c("strike"); 989]}}})
+    };
+    let limits = limits(6, 10, 20, 120);
+    let mut maxima = std::collections::BTreeMap::<&str, u64>::new();
+    // (label, entry, purging: five Double Tap + Strike pairs instead of one Transmutation play, view of the play)
+    let probes: Vec<(&str, serde_json::Value, bool, BranchView)> = vec![
+        ("clustered-1024-full", transmutation(25), false, BranchView::Full),
+        ("mask-past-overflow-1039", transmutation(40), false, BranchView::Mask),
+        ("purged-copies", purge, true, BranchView::Full),
+    ];
+    for (label, entry, purging, view) in probes {
+        for compact in [false, true] {
+            let catalog = standard_catalog(vec![entry.clone()]);
+            let mut session = CombatTrainingSession::new_standard(catalog, Partition::Test).unwrap();
+            session.reset(Some(13), None).unwrap();
+            let create = || if compact {
+                PublicSearch::new_with_combat_layout(session.public_root().unwrap(), SearchConfig { research_seed: 17, limits },
+                    StandardCombatSessionConfig::compact(StandardCombatCapacityPreset::Bounds)).unwrap()
+            } else { search(session.public_root().unwrap(), 17, limits) };
+            let mut warm = create(); warm.observation_spec().unwrap(); warm.branch(Some(0)).unwrap(); drop(warm);
+            let ((mut arena, rolled, fork, full_rows), _heap) = retained_bytes(|| {
+                let mut arena = create();
+                let b = arena.branch(Some(0)).unwrap();
+                let mut full_rows = None;
+                if purging {
+                    for _ in 0..5 {
+                        for card in ["double_tap", "strike"] {
+                            let d = arena.decision(b).unwrap();
+                            let index = play(&d.observation, card);
+                            arena.step(b, d.token, RunActionIndex(index as i64), BranchView::Full).unwrap();
+                        }
+                    }
+                } else {
+                    let d = arena.decision(b).unwrap();
+                    let index = play(&d.observation, "transmutation");
+                    let step = arena.step(b, d.token, RunActionIndex(index as i64), view).unwrap();
+                    full_rows = step.observation.as_ref().map(|o| o.group("combat_cards").unwrap().occupied.as_ref().unwrap().iter().filter(|v| **v != 0).count());
+                }
+                let fork = arena.fork(b).unwrap();
+                (arena, b, fork, full_rows)
+            });
+            // The calibration states themselves, so a content change cannot silently shrink them.
+            match label {
+                "clustered-1024-full" => assert_eq!(full_rows, Some(1_024), "{label} compact={compact}"),
+                "mask-past-overflow-1039" => for id in [rolled, fork] {
+                    assert_eq!(full_rows, None);
+                    assert_eq!(arena.decision(id).err(), Some(crate::RunSessionError::Capacity { group: "combat_cards", required: 1_039, capacity: 1_024 }),
+                        "{label} compact={compact}: the live Mask branch and its fork hold 1,039 cards");
+                },
+                // The exact issued/inactive census is a core unit test (`k79_purge_fixture_native_census`).
+                _ => for id in [rolled, fork] {
+                    assert_eq!(full_rows, None);
+                    let d = arena.decision(id).unwrap_or_else(|e| panic!("{label} compact={compact}: {e:?}"));
+                    assert_eq!(d.observation.group("combat_cards").unwrap().occupied.as_ref().unwrap().iter().filter(|v| **v != 0).count(), 999,
+                        "{label} compact={compact}: the five retired Double Tap copies publish no row");
+                },
+            }
+            let estimate = arena.spec().pointer("/branch_retained_bytes/run_estimate").unwrap().as_u64().unwrap();
+            let mode = if compact { "compact" } else { "dense" };
+            let mut runs: Vec<(String, Run)> = vec![];
+            for id in arena.branches_for_test() {
+                let role = if id == rolled { "rolled" } else if id == fork { "fork" } else { "sample" };
+                runs.push((role.to_owned(), arena.take_run_for_test(id)));
+            }
+            runs.push(("root".to_owned(), arena.into_root_run_for_test()));
+            for (role, run) in runs {
+                let knowledge = run.public_knowledge_heap_bytes().unwrap_or(0) as u64;
+                let (_, delta) = retained_bytes(|| drop(run));
+                let non_knowledge = (-delta) as u64 - knowledge;
+                eprintln!("K79-HEAP {mode} {label} {role}: non_knowledge={non_knowledge} knowledge={knowledge} estimate={estimate}");
+                let key: &str = if compact { "compact" } else { "dense" };
+                let entry = maxima.entry(key).or_default(); *entry = (*entry).max(non_knowledge);
+                assert!(2 * non_knowledge <= estimate, "K79-HEAP {mode} {label} {role}: 2 x {non_knowledge} > {estimate}");
+            }
+        }
+    }
+    eprintln!("K79-HEAP measured maxima {maxima:?}");
+}
