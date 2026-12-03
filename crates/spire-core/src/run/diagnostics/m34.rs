@@ -68,6 +68,11 @@ pub fn supplied_fault(run: &mut Run) {
     run.state.fault = Some(RunFault { kind: RunFaultKind::Invariant("supplied diagnostic fault"), checkpoint: "m34s.supplied-fault", committed_events: vec![] });
 }
 
+/// spire-k79 diagnostics (search heap tests only): the live combat's issued identities and retired (inactive) owned cards.
+pub fn combat_card_census(run: &Run) -> Option<(usize, usize)> {
+    run.state.combat.as_ref().map(|combat| combat.diagnostic_card_census())
+}
+
 /// spire-3zm diagnostics (search tests only): give the live combat's player a full power at `amount` (replacing it).
 pub fn supply_player_power(run: &mut Run, id: &'static str, amount: i32) {
     if let Some(combat) = run.state.combat.as_mut() { combat.diagnostic_set_player_power(id, amount) }

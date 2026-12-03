@@ -86,11 +86,24 @@ fn k79_failed_issuance_then_retry_allocates_the_same_id() {
     assert_eq!(piles::next_generated_instance(&combat.state), Err(InputError::Bound(EngineBound::new(
         "issued_combat_cards", LIMIT as i128, LIMIT as i128 + 1))));
     assert_eq!(combat.state.card_ids_issued, before, "a refused issuance mutates nothing");
+    // The inserting operation itself refuses at the bound and leaves the set, its next id and the piles unchanged.
+    let expected = before.next_numeric_by_scan().unwrap();
+    let card = card_state::generated(CardId::Wound, CardInstanceId(expected), 0).unwrap();
+    let discard = combat.state.piles.discard.clone();
+    assert_eq!(piles::insert_generated_with(&mut combat.state, card.clone(), CardDestination::Discard, piles::MasterRealityRoute::Creation),
+        Err(EffectError::Invalid(InputError::Bound(EngineBound::new("issued_combat_cards", LIMIT as i128, LIMIT as i128 + 1)))));
+    assert_eq!(combat.state.card_ids_issued, before);
+    assert_eq!(combat.state.card_ids_issued.next_numeric(), Ok(expected), "a refused insertion does not advance the next id");
+    assert_eq!(combat.state.piles.discard, discard);
     // Make room by retiring one non-maximal identity through whole-set replacement (equal maximum).
     let retired = combat.state.inactive_cards.remove(0);
     combat.state.card_ids_issued = before.iter().filter(|handle| **handle != retired.handle()).cloned().collect();
-    let expected = before.next_numeric_by_scan().unwrap();
+    assert_eq!(combat.state.card_ids_issued.next_numeric(), Ok(expected), "freeing room keeps the numeric maximum");
     assert_eq!(piles::next_generated_instance(&combat.state), Ok(CardInstanceId(expected)));
+    let mut inserted = combat.state.clone();
+    assert_eq!(piles::insert_generated_with(&mut inserted, card, CardDestination::Discard, piles::MasterRealityRoute::Creation), Ok(()));
+    assert!(inserted.card_ids_issued.contains(&h(expected)));
+    assert_eq!(inserted.card_ids_issued.next_numeric(), Ok(expected + 1));
     combat.state.pending.push_back(create(CardDestination::Discard));
     assert_ne!(engine::resolve(&mut combat.state).status, TransitionStatus::Fault);
     assert!(combat.state.card_ids_issued.contains(&h(expected)));
@@ -98,7 +111,7 @@ fn k79_failed_issuance_then_retry_allocates_the_same_id() {
 }
 
 #[test]
-fn k79_snapshot_restore_and_clone_allocate_the_same_next_id() {
+fn k79_clone_and_snapshot_compare_allocate_the_same_next_id_and_full_restore_is_rejected() {
     let mut combat = full_runtime::entered_combat(1, 1, |_| {});
     for _ in 0..3 { combat.state.pending.push_back(create(CardDestination::Discard)); }
     assert_ne!(engine::resolve(&mut combat.state).status, TransitionStatus::Fault);
@@ -117,6 +130,20 @@ fn k79_snapshot_restore_and_clone_allocate_the_same_next_id() {
     assert_eq!(rebuilt, combat.state);
     assert_eq!(piles::next_generated_instance(&rebuilt), Ok(next));
     assert_eq!(format!("{:?}", combat.state.card_ids_issued), format!("{:?}", *combat.state.card_ids_issued));
+}
+
+#[test]
+fn k79_legacy_restore_round_trip_keeps_the_issued_handles_and_next_id() {
+    let mut scenario = base_scenario();
+    scenario.piles.draw.push(CardInstance { instance_id: h(500), card_id: CardKind::Strike, upgraded: false });
+    let legacy = Combat::new(&scenario).unwrap();
+    let restored = Combat::restore(&legacy.snapshot()).unwrap();
+    assert_eq!(restored.state.card_ids_issued, legacy.state.card_ids_issued);
+    assert!(restored.state.card_ids_issued.contains(&h(500)));
+    assert_eq!(restored.state.card_ids_issued.next_numeric(), Ok(501), "the restored set parses the same numeric maximum");
+    assert_eq!(restored.state.card_ids_issued.next_numeric(), legacy.state.card_ids_issued.next_numeric());
+    assert_eq!(restored.state.card_ids_issued.next_numeric(), restored.state.card_ids_issued.next_numeric_by_scan());
+    assert!(snapshot::compare(&restored.snapshot(), &legacy.snapshot()).is_none());
 }
 
 #[test]

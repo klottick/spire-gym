@@ -551,7 +551,7 @@ arena. It is the sum of three parts, itemised in `spec()["retained_bytes"]`:
   `spec()["branch_retained_bytes"]`);
 - **`max_branches` × a closed-branch entry and a used-sample entry**, since those sets grow with branches created.
 
-A Run is counted as `BRANCH_RUN_BYTES_ESTIMATE` (64 KiB of heap) plus its draw knowledge, capped at `KNOWLEDGE_BYTES_CAP` =
+A Run is counted as `BRANCH_RUN_BYTES_ESTIMATE` (832 KiB of heap; 64 KiB before spire-k79) plus its draw knowledge, capped at `KNOWLEDGE_BYTES_CAP` =
 2 MiB. The cap is enforced: a larger knowledge is `Unrepresentable`, so its root is Unsupported and a branch's knowledge
 never exceeds it. A live branch adds:
 - its boxed record (the inline Run);
@@ -562,7 +562,11 @@ never exceeds it. A live branch adds:
 Collection entries use a B-tree bound (a non-root node holds at least 5 of its 11 slots). Every term except the Run
 estimate follows from the data structures. The Run estimate rests on allocator measurement: the test binary's counting
 allocator measured at most 12,889 bytes for a root's heap, draw knowledge included, at the first Act 3 boss of the
-supplied routes (4 characters × {A0, A20}); about 5× headroom. The gated test `arena_heap_stays_within_the_published_bound`
+supplied routes (4 characters × {A0, A20}). Past the old 999-identity cap it measured 390,366 bytes of non-knowledge
+heap at a 999-card root and at most 408,113 bytes across 1,024 published rows, a Mask branch extended past a full-view
+`combat_cards` overflow (1,039 cards) and retained purged copies; the estimate is twice that peak, rounded up to 64 KiB,
+the same as compact search's. Larger states, which Mask branches can reach, are outside the measured envelope. The
+gated test `k79_search_heap_past_999_identities` checks those states and both estimates. The gated test `arena_heap_stays_within_the_published_bound`
 checks real allocations against the bound after rollouts, forks and closes. It covers 16 standalone roots (4 characters ×
 {A0, A20} × 2 encounters); typical arena use is under a tenth of the bound.
 

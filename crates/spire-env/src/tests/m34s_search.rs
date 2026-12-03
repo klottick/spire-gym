@@ -742,8 +742,8 @@ fn failed_branch_creation_retains_nothing() {
 
 /// spire-k79: retained Run heap past the old 999-identity cap, for dense and compact (Bounds) search: roots, branches
 /// stepped through Full and Mask views (including a compact Mask branch extended past a full-view `combat_cards`
-/// overflow), forks, and a branch retaining purged copies as inactive owned cards. Prints the measured envelope and
-/// checks it against the published per-Run estimates; the probes bound only these states.
+/// overflow), forks, and a branch retaining purged copies as inactive owned cards. Asserts the probe states, prints the
+/// measured envelope and gates both published per-Run estimates at twice it; the probes bound only these states.
 #[test]
 fn k79_search_heap_past_999_identities() {
     use super::standard_exact_cost::retained_bytes;
@@ -794,9 +794,10 @@ fn k79_search_heap_past_999_identities() {
                     StandardCombatSessionConfig::compact(StandardCombatCapacityPreset::Bounds)).unwrap()
             } else { search(session.public_root().unwrap(), 17, limits) };
             let mut warm = create(); warm.observation_spec().unwrap(); warm.branch(Some(0)).unwrap(); drop(warm);
-            let ((mut arena, rolled, fork), _heap) = retained_bytes(|| {
+            let ((mut arena, rolled, fork, full_rows), _heap) = retained_bytes(|| {
                 let mut arena = create();
                 let b = arena.branch(Some(0)).unwrap();
+                let mut full_rows = None;
                 if purging {
                     for _ in 0..5 {
                         for card in ["double_tap", "strike"] {
@@ -808,11 +809,25 @@ fn k79_search_heap_past_999_identities() {
                 } else {
                     let d = arena.decision(b).unwrap();
                     let index = play(&d.observation, "transmutation");
-                    arena.step(b, d.token, RunActionIndex(index as i64), view).unwrap();
+                    let step = arena.step(b, d.token, RunActionIndex(index as i64), view).unwrap();
+                    full_rows = step.observation.as_ref().map(|o| o.group("combat_cards").unwrap().occupied.as_ref().unwrap().iter().filter(|v| **v != 0).count());
                 }
                 let fork = arena.fork(b).unwrap();
-                (arena, b, fork)
+                (arena, b, fork, full_rows)
             });
+            // The calibration states themselves, so a content change cannot silently shrink them.
+            match label {
+                "clustered-1024-full" => assert_eq!(full_rows, Some(1_024), "{label} compact={compact}"),
+                "mask-past-overflow-1039" => for id in [rolled, fork] {
+                    assert_eq!(full_rows, None);
+                    assert_eq!(arena.decision(id).err(), Some(crate::RunSessionError::Capacity { group: "combat_cards", required: 1_039, capacity: 1_024 }),
+                        "{label} compact={compact}: the live Mask branch and its fork hold 1,039 cards");
+                },
+                _ => for id in [rolled, fork] {
+                    assert_eq!(spire_core::run::diagnostics::combat_card_census(arena.branch_run_for_test(id)), Some((1_004, 5)),
+                        "{label} compact={compact}: five Double Tap copies retired as inactive owned cards");
+                },
+            }
             let estimate = arena.spec().pointer("/branch_retained_bytes/run_estimate").unwrap().as_u64().unwrap();
             let mode = if compact { "compact" } else { "dense" };
             let mut runs: Vec<(String, Run)> = vec![];
@@ -828,9 +843,7 @@ fn k79_search_heap_past_999_identities() {
                 eprintln!("K79-HEAP {mode} {label} {role}: non_knowledge={non_knowledge} knowledge={knowledge} estimate={estimate}");
                 let key: &str = if compact { "compact" } else { "dense" };
                 let entry = maxima.entry(key).or_default(); *entry = (*entry).max(non_knowledge);
-                if compact {
-                    assert!(2 * non_knowledge <= estimate, "K79-HEAP {mode} {label} {role}: 2 x {non_knowledge} > {estimate}");
-                }
+                assert!(2 * non_knowledge <= estimate, "K79-HEAP {mode} {label} {role}: 2 x {non_knowledge} > {estimate}");
             }
         }
     }

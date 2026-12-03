@@ -181,12 +181,14 @@ fn m10_identity_and_fingerprint_preflight_precede_run_creation() {
         replay_run(&bad_profile, RunCapacities::m10_default()),
         Err(RunSessionError::IncompatibleReplay("Run identity mismatch")),
     );
-    let mut bad_rules = record.clone();
-    bad_rules.rules_id = "spire-gym-native-m10-rules-v3".into();
-    assert_eq!(
-        replay_run(&bad_rules, RunCapacities::m10_default()),
-        Err(RunSessionError::IncompatibleReplay("Run identity mismatch")),
-    );
+    for old_rules in ["spire-gym-native-m10-rules-v3", "spire-gym-native-m10-rules-v6"] {
+        let mut bad_rules = record.clone();
+        bad_rules.rules_id = old_rules.into();
+        assert_eq!(
+            replay_run(&bad_rules, RunCapacities::m10_default()),
+            Err(RunSessionError::IncompatibleReplay("Run identity mismatch")),
+        );
+    }
     let mut bad_content = record.clone();
     bad_content.content_id.push('x');
     assert_eq!(

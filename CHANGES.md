@@ -59,11 +59,14 @@ entries are retained in [observation vocabulary history](docs/observation-vocabu
       legacy `FROZEN_REPLAY_DIGESTS`, the eight Heart pins above and `PublicRoot::digest()` values are unchanged (no
       frozen trajectory reaches 1,000 identities). Every combat that never issues 1,000 identities behaves exactly as
       before.
-    - **Search memory estimate:** compact search's per-Run retained-heap estimate rises from 768 KiB to 832 KiB (twice
-      the new measured peak of 408,113 bytes, rounded up to 64 KiB), measured on states with 1,024 published rows, a
-      Mask branch extended past a full-view `combat_cards` overflow, and retained purged copies. Dense search's 64 KiB
-      estimate is calibrated on ordinary decks and already did not cover 999-card states (about 390 KB per Run); it is
-      unchanged.
+    - **Search memory estimates:** the per-Run retained-heap estimates rise to 832 KiB, twice the new measured peak
+      of 408,113 non-knowledge bytes, rounded up to 64 KiB: compact search from 768 KiB, and dense search
+      (`BRANCH_RUN_BYTES_ESTIMATE`) from 64 KiB, which was calibrated on ordinary decks and already did not cover a
+      999-card root (390,366 bytes). The peak was measured, in both layouts, on states with 1,024 published rows, a Mask
+      branch extended past a full-view `combat_cards` overflow (1,039 cards), and retained purged copies. `spec()`
+      reports the larger `run_estimate`, `branch_retained_bytes_bound`, `retained_bytes` and `max_retained_bytes` values
+      for dense search; no ID, fingerprint or digest changes. States outside the measured envelope, which Mask branches
+      can reach, are not covered.
 
 ## 1.2.8 — effective at the commit tagged v1.2.8
 

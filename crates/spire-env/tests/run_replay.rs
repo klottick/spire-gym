@@ -23,7 +23,7 @@ fn corrected_rules_record_keeps_v1_wire_and_observation_identity(){
 
 #[test]
 fn previous_rules_records_fail_identity_preflight(){
-    for old_rules in [RUN_RULES_ID_V1, "spire-gym-native-m9-rules-v4"] {
+    for old_rules in [RUN_RULES_ID_V1, "spire-gym-native-m9-rules-v4", "spire-gym-native-m9-rules-v7"] {
         let mut record=prefix();
         record.rules_id=old_rules.into();
         // This action is unoffered. Identity rejection wins before execution.
