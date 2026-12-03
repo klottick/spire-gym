@@ -61,10 +61,16 @@ fn lament_counter_returns_expires_and_potion_use_never_resets_it() {
 #[test]
 fn accepted_startup_fault_keeps_lament_counter_and_move_reward() {
     let mut r=run();choose(&mut r,RoomChoiceKind::NeowLament);r.state.relics.push(RelicId::PureWater);
-    r.state.deck=(1..=999).map(|instance|CardInstance{ misc:0,instance,id:crate::content::CardId::Strike,upgrades:0}).collect();
-    let error=r.step(&GameAction::Move(NodeId(2))).unwrap_err();assert!(matches!(error,RunError::Faulted(_)));
+    // spire-k79: a permanent card at u64::MAX makes Pure Water's creation overflow the allocator (the count bound is far
+    // above any admissible deck).
+    r.state.deck=(1..=998).chain([u64::MAX]).map(|instance|CardInstance{ misc:0,instance,id:crate::content::CardId::Strike,upgrades:0}).collect();
+    let error=r.step(&GameAction::Move(NodeId(2))).unwrap_err();
+    let RunError::Faulted(fault)=&error else{panic!("expected the accepted startup fault, got {error:?}")};
+    let RunFaultKind::Combat(native)=&fault.kind else{panic!("expected a retained combat fault")};
+    assert_eq!(native.record.kind,crate::combat::FaultKind::Bound(crate::combat::EngineBound::new("combat_card_identity",i128::from(u64::MAX),i128::from(u64::MAX)+1)));
+    assert!(matches!(native.current.as_ref().map(|effect|&effect.kind),Some(crate::combat::EffectKind::CreateCard{id:crate::content::CardId::Miracle,destination:crate::combat::CardDestination::Hand,upgrades:0})),"Pure Water's creation is the first failing work: {:?}",native.current);
     assert_eq!(r.state.reward_ledger.total,1);assert!(r.state.relic_counters.is_empty());
-    // G10 (M27): Pure Water faults during hook-free startup, before CombatStarted can decrement Neow's Lament (design §7.6; spec-rulings-main2-v1.md G10).
+    // G10 (M27): Pure Water faults during hook-free startup (here at the identity overflow), before CombatStarted can decrement Neow's Lament (design §7.6; spec-rulings-main2-v1.md G10).
     let items=r.state.combat.as_ref().unwrap().item_context().unwrap();assert_eq!(items.counters().get(&RelicId::NeowsLament),Some(&3));
     let before=r.clone();assert_eq!(r.step(&GameAction::Move(NodeId(2))),Err(error));assert!(r==before);
 }

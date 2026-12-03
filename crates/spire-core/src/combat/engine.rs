@@ -142,17 +142,22 @@ fn validate_rng(rng: &CombatRng, owner: &EnemyHandle, full: bool) -> Result<(), 
     // StreamId/StreamState constructors already enforce private identity/cursor bounds.
 }
 
+/// Legacy (non-full-runtime) combats and scenarios own at most 999 cards.
+const LEGACY_CARD_LIMIT: usize = 999;
+
 fn owned_cards<'a>(piles: &'a OwnedPiles, in_play: Option<&'a OwnedCard>) -> impl Iterator<Item = &'a OwnedCard> {
     piles.all(in_play)
 }
 
-fn validate_cards<'a>(piles: &'a OwnedPiles, in_play: Option<&'a OwnedCard>,held:impl Iterator<Item=&'a OwnedCard>) -> Result<BTreeSet<CardHandle>, InputError> {
+/// Owned cards are unique and number 1..=`limit`: [`super::model::ISSUED_COMBAT_CARDS_LIMIT`] for a full-runtime combat
+/// (spire-k79), 999 for legacy combats and scenarios.
+fn validate_cards<'a>(piles: &'a OwnedPiles, in_play: Option<&'a OwnedCard>,held:impl Iterator<Item=&'a OwnedCard>,limit:usize) -> Result<BTreeSet<CardHandle>, InputError> {
     require(piles.hand.len() <= 10, "hand cap")?;
     let mut issued = BTreeSet::new();
     for card in owned_cards(piles, in_play).chain(held) {
         require(issued.insert(card.handle()), "duplicate card ownership")?;
     }
-    require((1..=999).contains(&issued.len()), "deck bounds")?;
+    require((1..=limit).contains(&issued.len()), "deck bounds")?;
     Ok(issued)
 }
 
@@ -184,7 +189,7 @@ pub(super) fn validate_scenario_mode(scenario: &Scenario, full: bool) -> Result<
     }
     if !full {
         let owned = OwnedPiles::from_legacy(&scenario.piles);
-        validate_cards(&owned, None,std::iter::empty())?;
+        validate_cards(&owned, None,std::iter::empty(),LEGACY_CARD_LIMIT)?;
     }
     validate_rng(&scenario.rng, &scenario.enemies[0].instance_id, full)
 }
@@ -2678,7 +2683,7 @@ pub(super) fn validate_runtime(state: &State) -> Result<(), InputError> {
     }
     validate_rng(&state.rng, &state.enemies[0].instance_id, state.full_runtime)?;
     let owned = validate_cards(&state.piles, state.in_play.as_ref(),state.stasis.values().chain(&state.played_powers).chain(&state.inactive_cards)
-        .chain(state.queued_autoplay.values()))?;
+        .chain(state.queued_autoplay.values()),if state.full_runtime{super::model::ISSUED_COMBAT_CARDS_LIMIT as usize}else{LEGACY_CARD_LIMIT})?;
     require(owned.len() == state.card_ids_issued.len()
         && owned.iter().all(|id| state.card_ids_issued.contains(id)), "issued card ownership completeness")?;
     super::cards::validate_silent_nightmare_templates(state)?;

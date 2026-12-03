@@ -170,7 +170,9 @@ fn m10_act4_failed_census_preparation_keeps_the_actual_victory_combat_and_items(
 }
 
 #[test]
-fn m10_act4_native_entry_fault_retains_actual_combat_and_owned_inventory(){
+fn m10_act4_998_deck_with_mark_of_pain_enters_without_fault(){
+    // spire-k79: the authored Act 4 frontier (998 permanent cards plus Mark of Pain's two temporary Wounds) issues 1,000
+    // identities, within the raised runtime bound; the Run route has no 999 opening limit.
     let mut run=run_at_act4();
     let rest=run.public_map().unwrap().nodes[0].id;run.step(&GameAction::Move(rest)).unwrap();
     let rest_choice=run.decision().unwrap().room.unwrap().choices.into_iter().find(|row|matches!(row.kind,RoomChoiceKind::Rest{..})).unwrap().id;
@@ -186,12 +188,40 @@ fn m10_act4_native_entry_fault_retains_actual_combat_and_owned_inventory(){
     assert_eq!(run.state.deck.iter().map(|card|card.instance).max(),Some(998));
     assert!(run.state.relics.contains(&RelicId::MarkOfPain));
     let elite=run.public_map().unwrap().nodes[2].id;
+    run.step(&GameAction::Move(elite)).expect("the 1,000-identity Act 4 elite entry is a normal combat");
+    assert!(run.state.fault.is_none());
+    let view=run.state.combat.as_ref().unwrap().public_full().unwrap();
+    assert_eq!(view.hand.len()+view.draw_count+view.discard.len()+view.exhaust.len(),1_000,"998 permanent cards plus two Wounds are owned in piles");
+    assert_eq!(run.state.deck.len(),998,"temporary Mark of Pain Wounds do not change the permanent source census");
+    assert_eq!(run.state.deck.iter().map(|card|card.instance).collect::<std::collections::BTreeSet<_>>().len(),998);
+    assert_eq!(run.state.deck.iter().map(|card|card.instance).max(),Some(998));
+}
+
+#[test]
+fn m10_act4_native_entry_fault_retains_actual_combat_and_owned_inventory(){
+    // spire-k79: the count bound is far out of reach, so the accepted entry fault is triggered by identity magnitude: a
+    // permanent card at u64::MAX makes Mark of Pain's first Wound overflow the allocator.
+    let mut run=run_at_act4();
+    let rest=run.public_map().unwrap().nodes[0].id;run.step(&GameAction::Move(rest)).unwrap();
+    let rest_choice=run.decision().unwrap().room.unwrap().choices.into_iter().find(|row|matches!(row.kind,RoomChoiceKind::Rest{..})).unwrap().id;
+    run.step(&GameAction::Choose(rest_choice)).unwrap();
+    let shop=run.public_map().unwrap().nodes[1].id;run.step(&GameAction::Move(shop)).unwrap();
+    let leave=run.decision().unwrap().room.unwrap().choices.into_iter().find(|row|row.kind==RoomChoiceKind::Leave).unwrap().id;
+    run.step(&GameAction::Choose(leave)).unwrap();
+    crate::items::acquire_relic(&mut run.state,RelicId::MarkOfPain).unwrap();
+    run.state.deck=(1..=997).chain([u64::MAX]).map(|instance|CardInstance{ misc:0,instance,id:crate::content::CardId::Strike,upgrades:0}).collect();
+    run.state.next_instance=999;
+    assert_eq!(run.state.deck.len(),998);
+    assert_eq!(run.state.deck.iter().map(|card|card.instance).collect::<std::collections::BTreeSet<_>>().len(),998);
+    assert_eq!(run.state.deck.iter().map(|card|card.instance).max(),Some(u64::MAX));
+    assert!(run.state.relics.contains(&RelicId::MarkOfPain));
+    let elite=run.public_map().unwrap().nodes[2].id;
     let error=run.step(&GameAction::Move(elite)).unwrap_err();
     let RunError::Faulted(first)=error else{panic!("the real native setup frontier must remain an accepted fault")};
     match &first.kind {
         RunFaultKind::Combat(fault)=>{
             // The bound is retained with the accepted combat entry and the failing creation work.
-            assert_eq!(fault.record.kind, crate::combat::FaultKind::Bound(crate::combat::EngineBound::new("issued_combat_cards", 999, 1_000)),"the accepted native fault is Mark of Pain's real temporary Wound at the full issued-ID frontier");
+            assert_eq!(fault.record.kind, crate::combat::FaultKind::Bound(crate::combat::EngineBound::new("combat_card_identity", i128::from(u64::MAX), i128::from(u64::MAX)+1)),"the accepted native fault is Mark of Pain's real temporary Wound at the identity-overflow frontier");
             assert!(matches!(fault.current.as_ref().map(|effect|&effect.kind),Some(crate::combat::EffectKind::CreateCard{id:crate::content::CardId::Wound,destination:crate::combat::CardDestination::ShuffledDraw,upgrades:0})),"the retained source frame is Mark of Pain's qualified post-opening temporary Wound creation");
         },
         other=>panic!("expected Mark of Pain's owned combat generation fault, got {other:?}"),

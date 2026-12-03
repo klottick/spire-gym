@@ -22,7 +22,7 @@ impl CardHandle {
 /// Card identities a full-runtime combat may issue in total: the entry deck and every identity issued since, never
 /// reused (spire-k79). The original assigns each card a random UUID and has no cap; this typed bound only keeps memory
 /// and the u16 public-knowledge counters (`knowledge.rs`, at most 65,534 classes or copies) far out of reach.
-pub(crate) const ISSUED_COMBAT_CARDS_LIMIT: u32 = 999;
+pub(crate) const ISSUED_COMBAT_CARDS_LIMIT: u32 = 32_767;
 
 /// The issued card identities of one combat (spire-k79). The handle set is private and only grows through [`insert`]
 /// or is rebuilt whole through `FromIterator`/`From`, so the numeric maximum the allocator reads is always exactly

@@ -744,7 +744,7 @@ pub(super) fn draw_action(state:&mut State,effect:&Effect,requested:i32,clear_hi
             let room = 10usize.checked_sub(state.piles.hand.len())
                 .ok_or_else(|| InputError::Invariant("hand exceeds cap".into()))?;
             // Read sizes at dispatch, not when this work was constructed. Total
-            // cards is bounded by 999, and requested was validated in 0..=10.
+            // cards is bounded by the issuance limit (32,767), and requested was validated in 0..=10.
             let count = (*requested as usize).min(room)
                 .min(state.piles.draw.len() + state.piles.discard.len());
             if count > state.piles.draw.len() {

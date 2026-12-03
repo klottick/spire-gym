@@ -148,7 +148,7 @@ fn m15_generation_source_support_tokens_and_order_match_retained_constructor_fac
 #[test]
 fn m15_generation_later_delivery_fault_keeps_sampled_prefix_and_first_child(){
     let mut c=fight("jack_of_all_trades",1);
-    for instance in 4..=998{c.state.card_ids_issued.insert(card_state::handle(CardInstanceId(instance)));c.state.piles.discard.push(OwnedCard::Full(permanent_live_card(CardId::DefendGreen,CardInstanceId(instance),0)));}
+    for instance in 4..=super::k79_issued_identities::LIMIT as u64-1{c.state.card_ids_issued.insert(card_state::handle(CardInstanceId(instance)));c.state.piles.discard.push(OwnedCard::Full(permanent_live_card(CardId::DefendGreen,CardInstanceId(instance),0)));}
     assert!(c.step_full(&CombatAction::PlayCard{instance:3,target:None}).is_err());
     let EffectKind::Generate(work)=&c.state.current.as_ref().unwrap().kind else{panic!("retained generator current")};
     assert_eq!(work.cards.len(),2);assert_eq!(work.next,1);assert!(work.captured);

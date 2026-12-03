@@ -176,11 +176,15 @@ fn rejected_combat_entry_leaves_inventory_with_the_run_owner() {
 
 #[test]
 fn startup_fault_returns_the_mutated_combat_and_never_restores_or_replays_inventory() {
-    // With 999 issued identities, hook dispatch rejects Pure Water's generated
-    // card while constructing the startup queue, before Ring's Draw dispatch.
+    // A card at the u64::MAX identity makes Pure Water's pre-draw creation overflow
+    // the allocator while constructing the startup queue, before Ring's Draw dispatch
+    // (spire-k79: the count bound is far above any admissible entry deck).
     // This separately covers retention of a transferred context on a pre-draw
     // startup fault; the native combat fixture exercises a later insertion fault.
-    let entry = full_entry(crate::content::Character::Silent, 5, 999);
+    let mut entry = full_entry(crate::content::Character::Silent, 5, 10);
+    let top = crate::combat::CardInstanceId(u64::MAX);
+    let last = entry.cards.last_mut().unwrap();
+    last.instance = top; last.origin = CombatCardRef::Permanent(top);
     let mut owner = Some(CombatItemContext::new(
         vec![RelicId::RingOfTheSnake, RelicId::PureWater], vec![]));
     let failure = Combat::enter_with_item_context(entry, &mut owner).unwrap_err();
@@ -195,6 +199,11 @@ fn startup_fault_returns_the_mutated_combat_and_never_restores_or_replays_invent
         &[RelicId::RingOfTheSnake, RelicId::PureWater]);
     let crate::run::RunFaultKind::Combat(native) = &fault.kind else { panic!("combat fault expected") };
     assert_eq!(record, native.record, "entry returns the same first fault as the combat state");
+    assert_eq!(native.record.kind, crate::combat::FaultKind::Bound(crate::combat::EngineBound::new(
+        "combat_card_identity", i128::from(u64::MAX), i128::from(u64::MAX) + 1)));
+    assert!(matches!(native.current.as_ref().map(|effect| &effect.kind), Some(crate::combat::EffectKind::CreateCard {
+        id: CardId::Miracle, destination: crate::combat::CardDestination::Hand, upgrades: 0 })),
+        "the first failing work is Pure Water's pre-draw Miracle creation: {:?}", native.current);
     assert_eq!(combat.step_full(&CombatAction::EndTurn), Err(RunError::Faulted(fault.clone())));
     assert_eq!(crate::combat::snapshot::compare(&before, &combat.snapshot()), None,
         "returned faulted combat cannot retry entry/startup or replay effects");

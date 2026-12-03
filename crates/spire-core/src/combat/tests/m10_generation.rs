@@ -195,12 +195,8 @@ fn m10_infernal_rng_exhaustion_retains_the_accepted_parent_and_cursor(){
 #[test]
 fn m10_infernal_finite_issuer_failure_retains_sampled_frontier_without_retry(){
     let mut combat=real_infernal(0);
-    for id in 10_000..10_996 {
-        let card=card_state::generated(CardId::Anger,CardInstanceId(id),0).unwrap();
-        combat.state.card_ids_issued.insert(card_state::handle(card.instance));
-        combat.state.inactive_cards.push(OwnedCard::Full(card));
-    }
-    assert_eq!(combat.state.card_ids_issued.len(),999);
+    super::k79_issued_identities::fill_issued(&mut combat.state,super::k79_issued_identities::LIMIT);
+    assert_eq!(combat.state.card_ids_issued.len(),super::k79_issued_identities::LIMIT);
     assert!(engine::validate_runtime(&combat.state).is_ok(),"current owners are unchanged; only inactive historical issuance IDs were added");
     let before=combat.state.card_rng.clone();
     assert!(combat.step_full(&infernal_action(&combat)).is_err(),"real Infernal play samples before finite allocation exhaustion");

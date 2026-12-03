@@ -32,10 +32,15 @@ fn real_entry_moves_inventory_and_runs_startup_once() {
 fn startup_fault_keeps_transferred_owner_and_cannot_replay() {
     let mut start=support::start();
     start.relics=vec![RelicId::PureWater];
-    start.deck=(1..=999).map(|instance| CardInstance { misc:0,instance,id:CardId::Strike,upgrades:0}).collect();
+    start.deck=(1..=998).map(|instance| CardInstance { misc:0,instance,id:CardId::Strike,upgrades:0}).collect();
     let mut run=Run::from_authored_combat(support::config(),start,support::rng(7)).unwrap();
+    // spire-k79: a permanent card at u64::MAX (set after authoring, which reserves the next permanent id) makes Pure
+    // Water's creation overflow the combat allocator; the count bound is far above any admissible deck.
+    run.state.deck.push(CardInstance { misc:0,instance:u64::MAX,id:CardId::Strike,upgrades:0});
     let error=run.enter_combat(EncounterId::JawWorm).unwrap_err();
-    assert!(matches!(&error,RunError::Faulted(_)));
+    let RunError::Faulted(fault)=&error else{panic!("expected the accepted startup fault, got {error:?}")};
+    let RunFaultKind::Combat(native)=&fault.kind else{panic!("expected a retained combat fault")};
+    assert_eq!(native.record.kind,crate::combat::FaultKind::Bound(crate::combat::EngineBound::new("combat_card_identity",i128::from(u64::MAX),i128::from(u64::MAX)+1)));
     assert_eq!(run.state().combat.as_ref().unwrap().item_context().unwrap().relics(),&[RelicId::PureWater]);
     assert!(run.state().relics.is_empty());
     assert_eq!(run.state().combat_progress,CombatProgress {entered:1,settled:0});
