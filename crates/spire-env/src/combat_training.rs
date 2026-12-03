@@ -537,3 +537,28 @@ mod m21_replay_preflight_tests{
   s.close().unwrap();let r=s.record().unwrap().unwrap();assert!(r.closed);assert!(crate::CombatEpisodeRecord::from_json(&r.to_json().unwrap()).is_ok());let replay=crate::replay_m21_combat(&r,caps).unwrap();assert_eq!(replay.final_decision,Some(before));assert_eq!(replay.reported_fault,r.fault);
  }
 }
+/// spire-k79: a standalone Standard reset whose native opening would issue the 1,000th identity keeps the original typed
+/// retained fault (the catalog's trial entry rejects such an entry, so the reset arm is reached through a scratch start).
+#[cfg(test)]
+mod k79_reset_tests{
+ use super::*;
+ fn valid_catalog()->CombatTrainingCatalog{
+  let bytes=serde_json::to_vec(&json!({"catalog_schema_id":crate::STANDARD_COMBAT_CATALOG_SCHEMA_ID,"profile_id":crate::STANDARD_COMBAT_PROFILE_ID,"entries":[
+   {"id":"valid","character":"ironclad","ascension":0,"encounter":"jaw_worm","hp":70,"max_hp":80,"gold":0,"deck":[{"card":"strike","upgrades":0,"misc":0}],"relics":[],"potions":[null,null,null]}]})).unwrap();
+  CombatTrainingCatalog::standard_from_json(&bytes).unwrap()
+ }
+ #[test]
+ fn k79_standalone_reset_keeps_the_original_opening_fault(){
+  let mut s=CombatTrainingSession::new_standard(valid_catalog(),Partition::Test).unwrap();
+  let deck=(1..=998).map(|instance|CardInstance{id:CardId::Strike,instance,upgrades:0,misc:0}).collect();
+  let start=StandardCombatStart{character:Character::Ironclad,ascension:0,encounter:EncounterId::JawWorm,burning:None,bottled_cards:vec![],position:None,
+   resources:AuthoredRunStart{hp:70,max_hp:80,gold:0,deck,relics:vec![RelicId::MarkOfPain],potions:vec![None;3],relic_counters:Default::default()}};
+  let error=s.initialize_standard(7,0,"k79-998".into(),start,None).unwrap_err();
+  let Error::Core(core)=&error else{panic!("expected the retained core fault, got {error:?}")};
+  assert!(matches!(core,RunError::Faulted(_)),"{core:?}");
+  assert_eq!(core.engine_bound(),Some(spire_core::combat::EngineBound::new("issued_combat_cards",999,1_000)));
+  assert_eq!(s.fault_cause(),Some(error.clone()));
+  assert!(s.diagnostic()["fault"].as_str().is_some_and(|f|f.starts_with("Core(")),"{}",s.diagnostic());
+  assert_eq!(s.step(RunDecisionToken([0,0]),RunActionIndex(0)).unwrap_err(),error,"the session is frozen on its first fault");
+ }
+}

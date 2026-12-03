@@ -90,9 +90,10 @@ pub const SEARCH_HARD_CAPS: SearchLimits = SearchLimits { max_live_branches: 4_0
 /// characters × {A0, A20}, and at standalone starts (`m34s_search_measure`); about 5× headroom. The Run's inline size is
 /// counted separately (the boxed branch record). A measured estimate: the one term of the bound that is not structural.
 pub const BRANCH_RUN_BYTES_ESTIMATE: u64 = 64 * 1024;
-/// 372,632 bytes peak excluding knowledge in the 999-card and high-generation heap probes.
+/// 408,113 bytes peak excluding knowledge across the 999-card and high-generation heap probes and the spire-k79 probes
+/// past 999 identities (1,024 published rows, a Mask branch extended past a full-view overflow, retained purged copies).
 /// Round two times the sample peak to the next 64 KiB; this estimates the measured envelope.
-const COMPACT_RUN_ESTIMATE: u64 = 768 * 1024;
+const COMPACT_RUN_ESTIMATE: u64 = 832 * 1024;
 /// Bytes one entry of an ordered collection holding a `u64` (and a `value_bytes` value) can take (final review v2 I2): a
 /// B-tree node other than the root holds at least 5 of its 11 slots, so an entry takes at most 11/5 of its slot plus its
 /// share of the node header and child edges; 3 × (8 + `value_bytes`) + 48 bounds that, allocator header included. The
