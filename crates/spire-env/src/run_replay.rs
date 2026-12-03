@@ -281,11 +281,10 @@ pub(crate) fn parse_standard_creation(v:&Value)->Result<crate::StandardCreation,
     if object.len()!=3||!["neow","seen_bosses","stored_note"].iter().all(|k|object.contains_key(*k)){return Err(bad())}
     let neow=match v["neow"].as_str(){Some("full")=>crate::StandardNeow::Full,Some("short")=>crate::StandardNeow::Short,_=>return Err(bad())};
     let acts=v["seen_bosses"].as_array().filter(|a|a.len()==3).ok_or_else(bad)?;
-    const BOSSES:[[&str;3];3]=[["Guardian","Hexaghost","SlimeBoss"],["Champ","BronzeAutomaton","Collector"],["AwakenedOne","TimeEater","DonuAndDeca"]];
     let mut seen=[[false;3];3];
     for (act,names) in acts.iter().enumerate(){
         for name in names.as_array().ok_or_else(bad)?{
-            let i=BOSSES[act].iter().position(|b|Some(*b)==name.as_str()).ok_or(RunSessionError::Input("unknown or wrong-act Standard boss"))?;
+            let i=crate::StandardCreation::BOSSES[act].iter().position(|(b,_)|Some(*b)==name.as_str()).ok_or(RunSessionError::Input("unknown or wrong-act Standard boss"))?;
             if seen[act][i]{return Err(bad())}seen[act][i]=true;
         }
     }

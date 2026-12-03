@@ -11,11 +11,16 @@ const SUPPLIED_HP: u32 = 600;
 
 /// Replays the prefix; returns the Run and observation before the last action, the observation after it, and the session.
 fn replay(character: Character, ascension: u8, seed: u64, prefix: &str) -> (Run, RunObservation, RunObservation, RunSession) {
-    replay_with_gold(character, ascension, seed, prefix, None)
+    replay_with(character, ascension, seed, prefix, None, None)
 }
 fn replay_with_gold(character: Character, ascension: u8, seed: u64, prefix: &str, gold: Option<u32>)
     -> (Run, RunObservation, RunObservation, RunSession) {
-    let config = standard_config(character, ascension, RunCapacities::standard_default(), true);
+    replay_with(character, ascension, seed, prefix, gold, None)
+}
+fn replay_with(character: Character, ascension: u8, seed: u64, prefix: &str, gold: Option<u32>, act2_seen: Option<[bool; 3]>)
+    -> (Run, RunObservation, RunObservation, RunSession) {
+    let mut config = standard_config(character, ascension, RunCapacities::standard_default(), true);
+    if let Some(seen) = act2_seen { config.creation.seen_bosses[1] = seen; }
     let mut start = create_run(RunProfile::Standard, &config.session_config(), seed, 0).unwrap();
     supply_hp_and_keys(&mut start, SUPPLIED_HP, true);
     // The 2026-11-16 stress prefixes were recorded when `supply_hp_and_keys` ran before Act 1 map generation
@@ -87,7 +92,9 @@ fn d8g_e2_corpse_explosion_kills_the_stasis_orb_once() {
         (1, 1_568_802_070, include_str!("fixtures/d8g/e2-silent-a1.json"), "secret_technique"),
         (0, 1_568_806_869, include_str!("fixtures/d8g/e2-silent-a0.json"), "wraith_form"),
     ] {
-        let (_, _, after, _) = replay(Character::Silent, ascension, seed, prefix);
+        // Recorded before spire-dww, when the experienced creation never counted Bronze Automaton as seen, so every Act 2
+        // boss was the Automaton. Champ and Collector seen (Automaton unseen) is that same history and selection.
+        let (_, _, after, _) = replay_with(Character::Silent, ascension, seed, prefix, None, Some([true, false, true]));
         let in_hand = rows(&after, "combat_cards", "card_kind").into_iter().zip(rows(&after, "combat_cards", "zone"))
             .filter(|(kind, zone)| *kind == vocab("card", held) && *zone == vocab("zone", "hand")).count();
         assert_eq!(in_hand, 1, "A{ascension}: {held} returned to hand once");

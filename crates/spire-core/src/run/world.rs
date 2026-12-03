@@ -97,20 +97,11 @@ pub(super) fn act_boss_order(state: &mut RunState) -> Result<Vec<EncounterId>, R
     let first = act_boss(state)?;
     if !(super::rooms::is_standard(state) && state.act == 3 && state.ascension >= 20) { return Ok(vec![first]) }
     let seen = state.seen_bosses.get(2).ok_or(RunError::Registry("act boss history unavailable"))?;
-    if !ACT3_BOSS.iter().all(|boss| seen.contains(&source_boss_name(boss.id))) { return Ok(vec![first]) }
+    if !ACT3_BOSS.iter().all(|boss| super::seen_boss_name(boss.id).is_some_and(|name| seen.contains(&name))) { return Ok(vec![first]) }
     let rest = ACT3_BOSS.iter().filter(|boss| boss.id != first).collect::<Vec<_>>();
     // Native draw, like the first (no source shuffle parity; RNG-001 class).
     let i = state.rng.bounded_scoped(RunRngScope::MapEncounter, &[3, MapNodeKind::Boss as u64, 0xB055, 1], rest.len() as u64);
     Ok(vec![first, rest[i].id])
-}
-
-fn source_boss_name(id: EncounterId) -> &'static str {
-    match id {
-        EncounterId::Guardian=>"Guardian", EncounterId::Hexaghost=>"Hexaghost", EncounterId::SlimeBoss=>"SlimeBoss",
-        EncounterId::Champ=>"Champ", EncounterId::BronzeAutomaton=>"Automaton", EncounterId::Collector=>"Collector",
-        EncounterId::AwakenedOne=>"AwakenedOne", EncounterId::DonuAndDeca=>"DonuAndDeca", EncounterId::TimeEater=>"TimeEater",
-        _=>"",
-    }
 }
 
 /// G1 (M33 design §6.6, lane B §6): the source's unseen priority. Acts 1–2 equal their domain order;
@@ -126,7 +117,7 @@ fn boss_selection(state: &mut RunState, choices: &[Weighted]) -> Result<Encounte
     if choices.is_empty() { return Err(RunError::Registry("empty boss encounter domain")); }
     let seen = state.seen_bosses.get((state.act.saturating_sub(1)) as usize)
         .ok_or(RunError::Registry("act boss history unavailable"))?;
-    let mut unseen = choices.iter().filter(|choice| !seen.iter().any(|name| *name == source_boss_name(choice.id))).collect::<Vec<_>>();
+    let mut unseen = choices.iter().filter(|choice| !super::seen_boss_name(choice.id).is_some_and(|name| seen.contains(&name))).collect::<Vec<_>>();
     unseen.sort_by_key(|choice| unseen_priority(state.act, choice.id));
     if let Some(first) = unseen.first() { return Ok(first.id); }
     // The all-seen initialized shuffle is not reproduced; native independent

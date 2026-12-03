@@ -5,7 +5,34 @@ entries are retained in [observation vocabulary history](docs/observation-vocabu
 
 ## Unreleased
 
-No changes yet.
+- Standard rules ID advances to `spire-gym-native-standard-rules-v10` for the gameplay fixes below. Standard
+  `RunEpisodeRecord`s made under `spire-gym-native-standard-rules-v9` fail closed on replay; there is no
+  multi-version support.
+  - Fixed (spire-dww): a Standard creation profile that marks Bronze Automaton as seen now reaches the core's
+    seen-boss history under the core's name. Before, the Automaton never counted as seen, so unseen-first selection
+    treated it as unseen. An experienced profile (every boss seen) always got Bronze Automaton as its Act 2 boss, and
+    with Champ and Bronze Automaton both seen the old code chose Bronze Automaton and skipped the unseen Collector. An
+    unseen Champ still took precedence as before. With all three Act 2 bosses seen, the Act 2 boss is again the native
+    seeded draw from Champ, Bronze Automaton and Collector. Act 1 and Act 3 selection is unchanged. The public creation vocabulary is unchanged:
+    `seen_bosses` still names the boss `"BronzeAutomaton"` in the creation JSON, `info["creation"]`, the environment
+    spec and records.
+    - **Contract:** no schema, observation, descriptor or fingerprint change; Python API names are unchanged. All 24
+      Standard and 12 legacy `FROZEN_REPLAY_DIGESTS` are unchanged.
+    - **Legacy frozen profiles:** M9 Run-v1, M10 Heart Run-v2, M10 policy Run-v3, Gym66 `ironclad-combat-v1`/`-v2` and
+      `combat-v1` do not build their boss history from a Standard creation profile and stay byte-identical; their rules
+      IDs are unchanged.
+    - **Re-pinned Heart routes:** seven of the eight supplied Heart routes now meet a different Act 2 boss. Steps,
+      terminal and return are unchanged; only the observation digest moves (`Watcher-A0` is unchanged):
+      - `Ironclad-A0` (`0xb0`, 326, 200): `68fa6aae39331b9a32558faa9cdf3f50a15f3edfa1d5c5349d1120ac3ad59c62` → `a6c6dc907420ea4397c79580ddefefddde725fd4512ec0ad0c1c754fa53baaab`
+      - `Ironclad-A20` (`0xb8`, 345, 201): `ce7a144543a3d4415ac88905e6b0fe4f880b54281121088d30f580cfd4ae25e9` → `808705aa1bf233ce77de073b726e192222d383023d1d7b4e937040818fc03fd1`
+      - `Silent-A0` (`0xb1`, 331, 200): `abd9bcf37c5353c119e76643d4441af689f84a2efd2dcb6d3d68e0691c89d966` → `1359b06d9b48956d0bbf066efa2e1f27a91e6d148378b1cd93d1102e003ebef1`
+      - `Silent-A20` (`0xb9`, 333, 201): `c7018575a7a6f21a1cae2c2b929917e173747e35df61450174409d0298224835` → `baba8044ce1cd7a402fe9191d9ba07c3fda362c0858f5ce5b344f41d75e46965`
+      - `Defect-A0` (`0xb2`, 309, 200): `aad1c50e18a855b1d93756a9086f15c775907fe3b835aa0cdb968ad50dccee7a` → `0cfa6bda509d8cbff02889a290e0e15995bdbe63a4f2a543cbfaef6630b6a467`
+      - `Defect-A20` (`0xba`, 329, 201): `b79d9c6edc55ab0c9f61864e41e8e790242a9044cf0889b4914381bf3d1eb7c6` → `5d2631b176c940e48c0a13acdcd689e1fa9ecb9ef9ea0f5f22fc7518dee4ee38`
+      - `Watcher-A20` (`0xbb`, 419, 201): `f3ec007c54cc65a4c4df75b0083ff84ca37a39d107c8cb693dd5a9eb47f5a75f` → `5651ed4ed78cccc3a086298d0f443ca1b3090bed69cb5fc16d82ea549244e201`
+    - The two saved Corpse Explosion / Stasis Orb stress prefixes were recorded when every experienced Act 2 boss was
+      Bronze Automaton. Their test now declares that history (Champ and Collector seen), which reproduces the same
+      selection, so the saved actions replay unchanged.
 
 ## 1.2.8 — effective at the commit tagged v1.2.8
 

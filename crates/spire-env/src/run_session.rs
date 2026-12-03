@@ -83,7 +83,7 @@ pub const RUN_RECORD_SCHEMA_ID_STANDARD:&str="spire-gym-standard-run-replay-v1";
 /// Bone before the victory heals, static card costs (also in no-target windows), Time Warp and cancelled queued-card
 /// cleanup, Omamori on event transforms, an enemy dies once, Tomb gold with Ectoplasm, The Boot before Invincible,
 /// selection-boundary validators (queued repeats, Nightmare after a start-of-turn Scry) and the end-of-turn retain order.
-pub const RUN_RULES_ID_STANDARD:&str="spire-gym-native-standard-rules-v9";
+pub const RUN_RULES_ID_STANDARD:&str="spire-gym-native-standard-rules-v10";
 pub const RUN_CONTENT_ID_STANDARD:&str="spire-gym-standard-content-v1";
 static SESSION_IDS: crate::identity::PoolIdAllocator = crate::identity::PoolIdAllocator::new(1);
 /// All owners of RunDecisionToken share one checked transport namespace.
@@ -381,7 +381,14 @@ pub struct StandardCreation {
 impl StandardCreation {
     /// `CreationProfile::experienced()`: full Neow, every boss seen, Iron Wave+0.
     pub fn experienced() -> Self { Self { neow: StandardNeow::Full, seen_bosses: [[true; 3]; 3], stored_note: (spire_core::content::CardId::IronWave, 0) } }
-    const BOSSES: [[&'static str; 3]; 3] = [["Guardian", "Hexaghost", "SlimeBoss"], ["Champ", "BronzeAutomaton", "Collector"], ["AwakenedOne", "TimeEater", "DonuAndDeca"]];
+    /// Each act's bosses in target order: the public creation name and the encounter. The core's seen-boss name comes from
+    /// `spire_core::run::seen_boss_name` (Bronze Automaton is public "BronzeAutomaton", core "Automaton").
+    pub(crate) const BOSSES: [[(&'static str, spire_core::content::EncounterId); 3]; 3] = {
+        use spire_core::content::EncounterId as E;
+        [[("Guardian", E::Guardian), ("Hexaghost", E::Hexaghost), ("SlimeBoss", E::SlimeBoss)],
+         [("Champ", E::Champ), ("BronzeAutomaton", E::BronzeAutomaton), ("Collector", E::Collector)],
+         [("AwakenedOne", E::AwakenedOne), ("TimeEater", E::TimeEater), ("DonuAndDeca", E::DonuAndDeca)]]
+    };
     pub(crate) fn validate(&self) -> Result<(), RunSessionError> {
         if matches!(self.stored_note.0, spire_core::content::CardId::Unknown(_)) { return Err(RunSessionError::Input("unknown Standard stored note card")) }
         Ok(())
@@ -390,7 +397,8 @@ impl StandardCreation {
     pub fn profile(&self) -> CreationProfile {
         let mut profile = CreationProfile::experienced();
         profile.neow_eligible = self.neow == StandardNeow::Full;
-        profile.seen_bosses = std::array::from_fn(|act| (0..3).filter(|&i| self.seen_bosses[act][i]).map(|i| Self::BOSSES[act][i]).collect());
+        profile.seen_bosses = std::array::from_fn(|act| (0..3).filter(|&i| self.seen_bosses[act][i])
+            .map(|i| spire_core::run::seen_boss_name(Self::BOSSES[act][i].1).expect("every Standard boss has a seen-boss name")).collect());
         profile.stored_note = self.stored_note;
         profile
     }
@@ -403,7 +411,7 @@ impl StandardCreation {
     /// Public JSON form (environment spec, reset info, record): player knowledge, never a per-step column.
     pub fn to_json(&self) -> serde_json::Value {
         serde_json::json!({"neow": match self.neow { StandardNeow::Full => "full", StandardNeow::Short => "short" },
-            "seen_bosses": (0..3).map(|act| (0..3).filter(|&i| self.seen_bosses[act][i]).map(|i| Self::BOSSES[act][i]).collect::<Vec<_>>()).collect::<Vec<_>>(),
+            "seen_bosses": (0..3).map(|act| (0..3).filter(|&i| self.seen_bosses[act][i]).map(|i| Self::BOSSES[act][i].0).collect::<Vec<_>>()).collect::<Vec<_>>(),
             "stored_note": {"card": self.stored_note.0.as_str(), "upgrades": self.stored_note.1}})
     }
 }

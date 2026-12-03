@@ -450,7 +450,7 @@ impl Run {
         self.state.combat=Some(combat);
         self.state.active_combat=Some(ActiveCombat { applied_mutation_ordinal:0,applied_upgrade_ordinal:0,visit,encounter,origin,applied_gain_ordinal:0,acquired_instances:vec![]});
         if matches!(origin,CombatOrigin::MapRoom{kind:MapNodeKind::Boss,..}|CombatOrigin::Training{kind:MapNodeKind::Boss}){
-            let name=match encounter{EncounterId::Guardian=>Some("Guardian"),EncounterId::Hexaghost=>Some("Hexaghost"),EncounterId::SlimeBoss=>Some("SlimeBoss"),EncounterId::Champ=>Some("Champ"),EncounterId::BronzeAutomaton=>Some("Automaton"),EncounterId::Collector=>Some("Collector"),EncounterId::AwakenedOne=>Some("AwakenedOne"),EncounterId::TimeEater=>Some("TimeEater"),EncounterId::DonuAndDeca=>Some("DonuAndDeca"),_=>None};
+            let name=super::seen_boss_name(encounter);
             if let Some(name)=name{let seen=&mut self.state.seen_bosses[(self.state.act-1) as usize];if !seen.contains(&name){seen.push(name);}}
         }
         self.state.combat_progress.entered=entered;
