@@ -1399,9 +1399,6 @@ impl Combat {
         self.state.player_full_powers.retain(|p| p.id.0 != id);
         self.state.player_full_powers.push(FullPowerEntry { id: FullPowerId(id), state: PowerState { amount, skip_first: false, monster_source_grace: false } });
     }
-    /// spire-k79 diagnostics (search heap tests only): issued identities and retired (inactive) owned cards.
-    #[cfg(feature = "m34-diagnostics")]
-    pub(crate) fn diagnostic_card_census(&self) -> (usize, usize) { (self.state.card_ids_issued.len(), self.state.inactive_cards.len()) }
     /// spire-3zm diagnostics: set enemy `index`'s HP (capped at its maximum) and Block.
     #[cfg(feature = "m34-diagnostics")]
     pub(crate) fn diagnostic_set_enemy_hp_and_block(&mut self, index: usize, hp: i32, block: i32) {

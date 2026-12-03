@@ -823,9 +823,12 @@ fn k79_search_heap_past_999_identities() {
                     assert_eq!(arena.decision(id).err(), Some(crate::RunSessionError::Capacity { group: "combat_cards", required: 1_039, capacity: 1_024 }),
                         "{label} compact={compact}: the live Mask branch and its fork hold 1,039 cards");
                 },
+                // The exact issued/inactive census is a core unit test (`k79_purge_fixture_native_census`).
                 _ => for id in [rolled, fork] {
-                    assert_eq!(spire_core::run::diagnostics::combat_card_census(arena.branch_run_for_test(id)), Some((1_004, 5)),
-                        "{label} compact={compact}: five Double Tap copies retired as inactive owned cards");
+                    assert_eq!(full_rows, None);
+                    let d = arena.decision(id).unwrap_or_else(|e| panic!("{label} compact={compact}: {e:?}"));
+                    assert_eq!(d.observation.group("combat_cards").unwrap().occupied.as_ref().unwrap().iter().filter(|v| **v != 0).count(), 999,
+                        "{label} compact={compact}: the five retired Double Tap copies publish no row");
                 },
             }
             let estimate = arena.spec().pointer("/branch_retained_bytes/run_estimate").unwrap().as_u64().unwrap();

@@ -121,3 +121,32 @@ fn k79_create_card_paths_native_census() {
     run.choose_combat(CombatAction::PlayCard { instance: play, target: None }).unwrap();
     assert_eq!(census(&run), (1_000, 1_000, 0), "Chrysalis's three skills");
 }
+
+/// The native census behind the purge probe of `k79_search_heap_past_999_identities` (spire-env m34s_search): five Double
+/// Tap + Strike pairs past 999 identities retire each copy as an inactive owned card.
+#[test]
+fn k79_purge_fixture_native_census() {
+    let mut deck: Vec<CardInstance> = (1..=994).map(|instance| CardInstance { id: CardId::Strike, instance, upgrades: 0, misc: 0 }).collect();
+    deck.extend((995..=999).map(|instance| CardInstance { id: CardId::DoubleTap, instance, upgrades: 0, misc: 0 }));
+    let mut hand = vec![card(CardId::DoubleTap, false); 5];
+    hand.extend(vec![card(CardId::Strike, false); 5]);
+    let position = Position { energy: Some(999),
+        piles: Some(super::super::position::PositionPiles { hand, draw_top: vec![], draw: vec![card(CardId::Strike, false); 989], discard: vec![], exhaust: vec![] }),
+        ..Position::default() };
+    let mut s = start(0, vec![], Some(position));
+    s.encounter = EncounterId::CorruptHeart;
+    s.resources.deck = deck;
+    let mut run = prepared(s);
+    run.enter_standard_combat_position().unwrap();
+    assert_eq!(census(&run), (999, 999, 0));
+    let in_hand = |run: &Run, id: CardId| state(run).piles.hand.iter().map(|c| c.full().unwrap())
+        .find(|c| c.id == id).map(|c| c.instance.0).unwrap_or_else(|| panic!("no {id:?} in hand"));
+    for pair in 1..=5 {
+        let tap = in_hand(&run, CardId::DoubleTap);
+        run.choose_combat(CombatAction::PlayCard { instance: tap, target: None }).unwrap();
+        let strike = in_hand(&run, CardId::Strike);
+        run.choose_combat(CombatAction::PlayCard { instance: strike, target: Some(TargetId(1)) }).unwrap();
+        assert_eq!(census(&run), (999 + pair, 999 + pair, pair), "pair {pair}: the Strike copy is retired, still owned");
+    }
+    assert_eq!(census(&run), (1_004, 1_004, 5));
+}
