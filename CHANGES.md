@@ -5,6 +5,16 @@ entries are retained in [observation vocabulary history](docs/observation-vocabu
 
 ## Unreleased
 
+No changes yet.
+
+## 1.2.9 — effective at the commit tagged v1.2.9
+
+See the [1.2.9 release notes](docs/releases/v1.2.9.md).
+
+- Set the project and Python package version to `1.2.9`. The version bump
+  changes the build digests because `Cargo.toml`, `Cargo.lock` and
+  `pyproject.toml` are digest inputs. The `build_info()` keys and fingerprints
+  remain unchanged.
 - Standard rules ID advances to `spire-gym-native-standard-rules-v10` for the gameplay fixes below. Standard
   `RunEpisodeRecord`s made under `spire-gym-native-standard-rules-v9` fail closed on replay; there is no
   multi-version support.

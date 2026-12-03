@@ -1,6 +1,15 @@
 # Work status
 
-## Current snapshot — 2026-11-30, release 1.2.8
+## Current snapshot — 2026-12-03, release 1.2.9
+
+- Version 1.2.9 fixes Act 2 boss selection for a Standard creation profile that has seen Bronze Automaton (PR #141)
+  and lets a full-runtime combat issue up to 32,767 card identities instead of 999 (PR #142). Rules IDs advance to
+  Standard v10, M10 (and Gym66) v7 and M9 v8; older records fail closed. Fingerprints and frozen replay digests are
+  unchanged; seven Standard Heart pins are re-pinned. See the [1.2.9 release notes](releases/v1.2.9.md) and
+  [CHANGES](../CHANGES.md).
+- The tag, the post-merge build packet and the published artifact identities follow the release merge.
+
+## Snapshot — 2026-11-30, release 1.2.8
 
 - Version 1.2.8 publishes the Act 1 map and boss at the Neow screen and its follow-up screens (PR #139). No RNG draw
   moved, so every seed's outcomes are unchanged. Rules IDs remain Standard v9, M10 (and Gym66) v6 and M9 v7, and
