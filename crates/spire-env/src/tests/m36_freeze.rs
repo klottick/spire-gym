@@ -46,14 +46,14 @@ pub(super) struct Pin { pub name: &'static str, pub seed: u64, pub steps: usize,
 
 /// The 8 from-start Heart routes, asserted inside `m36_heart::m36_heart_acceptance` (I2, Mn5).
 pub(super) const HEART_PINS: &[Pin] = &[
-    Pin { name: "Ironclad-A0", seed: 0xb0, steps: 326, terminal: "HeartVictory", ret: 200, digest: "68fa6aae39331b9a32558faa9cdf3f50a15f3edfa1d5c5349d1120ac3ad59c62" },
-    Pin { name: "Ironclad-A20", seed: 0xb8, steps: 345, terminal: "HeartVictory", ret: 201, digest: "ce7a144543a3d4415ac88905e6b0fe4f880b54281121088d30f580cfd4ae25e9" },
-    Pin { name: "Silent-A0", seed: 0xb1, steps: 331, terminal: "HeartVictory", ret: 200, digest: "abd9bcf37c5353c119e76643d4441af689f84a2efd2dcb6d3d68e0691c89d966" },
-    Pin { name: "Silent-A20", seed: 0xb9, steps: 333, terminal: "HeartVictory", ret: 201, digest: "c7018575a7a6f21a1cae2c2b929917e173747e35df61450174409d0298224835" },
-    Pin { name: "Defect-A0", seed: 0xb2, steps: 309, terminal: "HeartVictory", ret: 200, digest: "aad1c50e18a855b1d93756a9086f15c775907fe3b835aa0cdb968ad50dccee7a" },
-    Pin { name: "Defect-A20", seed: 0xba, steps: 329, terminal: "HeartVictory", ret: 201, digest: "b79d9c6edc55ab0c9f61864e41e8e790242a9044cf0889b4914381bf3d1eb7c6" },
+    Pin { name: "Ironclad-A0", seed: 0xb0, steps: 326, terminal: "HeartVictory", ret: 200, digest: "a6c6dc907420ea4397c79580ddefefddde725fd4512ec0ad0c1c754fa53baaab" },
+    Pin { name: "Ironclad-A20", seed: 0xb8, steps: 345, terminal: "HeartVictory", ret: 201, digest: "808705aa1bf233ce77de073b726e192222d383023d1d7b4e937040818fc03fd1" },
+    Pin { name: "Silent-A0", seed: 0xb1, steps: 331, terminal: "HeartVictory", ret: 200, digest: "1359b06d9b48956d0bbf066efa2e1f27a91e6d148378b1cd93d1102e003ebef1" },
+    Pin { name: "Silent-A20", seed: 0xb9, steps: 333, terminal: "HeartVictory", ret: 201, digest: "baba8044ce1cd7a402fe9191d9ba07c3fda362c0858f5ce5b344f41d75e46965" },
+    Pin { name: "Defect-A0", seed: 0xb2, steps: 309, terminal: "HeartVictory", ret: 200, digest: "0cfa6bda509d8cbff02889a290e0e15995bdbe63a4f2a543cbfaef6630b6a467" },
+    Pin { name: "Defect-A20", seed: 0xba, steps: 329, terminal: "HeartVictory", ret: 201, digest: "5d2631b176c940e48c0a13acdcd689e1fa9ecb9ef9ea0f5f22fc7518dee4ee38" },
     Pin { name: "Watcher-A0", seed: 0xb3, steps: 351, terminal: "HeartVictory", ret: 200, digest: "3ef4f9ead86f648edab89fa97301e1d32804982649397b0eaff72dd8cc7cc4b9" },
-    Pin { name: "Watcher-A20", seed: 0xbb, steps: 419, terminal: "HeartVictory", ret: 201, digest: "f3ec007c54cc65a4c4df75b0083ff84ca37a39d107c8cb693dd5a9eb47f5a75f" },
+    Pin { name: "Watcher-A20", seed: 0xbb, steps: 419, terminal: "HeartVictory", ret: 201, digest: "5651ed4ed78cccc3a086298d0f443ca1b3090bed69cb5fc16d82ea549244e201" },
 ];
 
 fn hex(bytes: [u8; 32]) -> String { bytes.iter().map(|b| format!("{b:02x}")).collect() }
@@ -143,7 +143,7 @@ fn frozen_identities() {
 pub(super) const FROZEN_IDENTITIES: &[(&str, &str)] = &[
     ("standard.observation_schema", "spire-gym-standard-run-observation-v1"),
     ("standard.observation_fingerprint", "bf8e1d111bbf2171594231b99d8d6b701244249abfbb90a11e86c4b4a405f7ae"),
-    ("standard.rules", "spire-gym-native-standard-rules-v9"),
+    ("standard.rules", "spire-gym-native-standard-rules-v10"),
     ("standard.content", "spire-gym-standard-content-v1"),
     ("standard.record", "spire-gym-standard-run-replay-v1"),
     ("standard.reward", "spire-gym-floor-key-terminal-reward-v1"),
