@@ -59,9 +59,9 @@ pub const RUN_CONTENT_ID_M17:&str="spire-gym-m17-defect-a0-act1-captured-v1";
 pub const RUN_RECORD_SCHEMA_ID_M15: &str = "spire-gym-m15-silent-heart-replay-v1";
 pub const RUN_SEED_ADAPTER_ID: &str = "spire-gym-run-u64-le-v1";
 pub const RUN_RULES_ID_V1: &str = "spire-gym-native-m9-rules-v1";
-pub const RUN_RULES_ID: &str = "spire-gym-native-m9-rules-v7";
+pub const RUN_RULES_ID: &str = "spire-gym-native-m9-rules-v8";
 pub(crate) const RUN_CONTENT_ID: &str = "spire-gym-m9-ironclad-a0-captured-v1";
-pub const RUN_RULES_ID_M10: &str = "spire-gym-native-m10-rules-v6";
+pub const RUN_RULES_ID_M10: &str = "spire-gym-native-m10-rules-v7";
 pub const RUN_CONTENT_ID_M10: &str = "spire-gym-m10-ironclad-a0-captured-v1";
 pub const RUN_RULES_ID_M12: &str = "spire-gym-native-m12-rules-v1";
 pub const RUN_CONTENT_ID_M12: &str = "spire-gym-m12-silent-a0-act1-captured-v1";
@@ -83,6 +83,8 @@ pub const RUN_RECORD_SCHEMA_ID_STANDARD:&str="spire-gym-standard-run-replay-v1";
 /// Bone before the victory heals, static card costs (also in no-target windows), Time Warp and cancelled queued-card
 /// cleanup, Omamori on event transforms, an enemy dies once, Tomb gold with Ectoplasm, The Boot before Invincible,
 /// selection-boundary validators (queued repeats, Nightmare after a start-of-turn Scry) and the end-of-turn retain order.
+/// v10 (one release) for spire-dww (Act 2 boss bookkeeping at Standard creation) and spire-k79 (shared combat rules, also
+/// M9 v8 and M10 v7): a full-runtime combat issues up to 32,767 card identities instead of 999.
 pub const RUN_RULES_ID_STANDARD:&str="spire-gym-native-standard-rules-v10";
 pub const RUN_CONTENT_ID_STANDARD:&str="spire-gym-standard-content-v1";
 static SESSION_IDS: crate::identity::PoolIdAllocator = crate::identity::PoolIdAllocator::new(1);

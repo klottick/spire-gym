@@ -143,9 +143,15 @@ facts.
   they are not portable or public-information planning inputs.
 - **`standard-combat-v1`:** ends at the engine's combat terminal; Run settlement
   effects do not apply there.
-- **Card identities per combat:** a combat issues at most 999 card identities,
-  including the starting deck and retired cards. An attempt to issue another
-  identity reports the typed `issued_combat_cards` bound.
+- **Card identities per combat:** a full-runtime combat issues at most 32,767
+  card identities, including the starting deck and retired cards. An attempt
+  to issue another identity reports the typed `issued_combat_cards` bound. A
+  standalone `standard-combat-v1` entry's deck plus opening generation, up to
+  the first published decision, stays within 999 (the same typed fault, with
+  limit 999). Legacy combats keep 999. In the demonstrated Standard fixtures a
+  long combat first reaches the observation's `combat_cards` row capacity
+  (1,024 dense and compact Bounds, 832 compact Play), a typed `Capacity`
+  fault; other row, action or value limits can come first in other states.
 - **Maximum HP and counters:** a Run-side maximum HP gain, Feed or Fruit Juice
   that would exceed 999 reports the typed `maximum_hp` bound. Self-Forming
   Clay's pending Block can exceed 999. The payout applies the live Block cap

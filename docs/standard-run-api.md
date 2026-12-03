@@ -24,7 +24,7 @@ source contract.
 | Standard combat sessions | profile `standard-combat-v1`, catalog `spire-gym-standard-combat-catalog-v1`, reward `spire-gym-combat-outcome-reward-v1` |
 | Tactical starts (M34s-c) | position schema `spire-gym-combat-position-v1`; start labels `fresh_start`, `synthetic_position`, `reachable_recipe` (search branches: `branch`) ([below](#tactical-starts-m34s-c)) |
 | Record schema | `spire-gym-standard-run-replay-v1` |
-| Rules / content | `spire-gym-native-standard-rules-v10` (v1 until M34s-a; v2 for the autoplay free-play fix G-a4 and the Secret Technique/Weapon candidate order R-a1; v3 in M34s-b for the grid order of combat-local copies, I1-c, and the Stasis roll mapping, R1-b; v4 for the spire-3xq combat fixes; v5 for spire-0kr, The Courier's in-place restock, the Circlet shop price and duplicate-Circlet stacking; v6 for spire-d8g: victory effects on a Smoke Bomb escape; target-independent card costs, so every effect that reads a card's cost also sees it when no enemy is targetable, as in the original (CHANGES lists the effects); Time Warp's 12th card played by Distilled Chaos, directly or through a card it played, and the cleanup of cancelled queued cards; Meat on the Bone's threshold before the victory heals; Omamori on event transforms; an enemy dies once; Tomb of Lord Red Mask's gold with Ectoplasm; The Boot before the Heart's Invincible cap; queued repeats waiting behind an open selection; Nightmare after a start-of-turn Scry; and retained cards restored before end-of-turn exhaust effects; v7 for spire-d4h copy and top-card autoplay ordering; v8 for spire-sjh Slow and energy handling; v9 for deferred bounds and FTL damage; v10 for spire-dww, a seen Bronze Automaton in the creation profile; see [CHANGES](../CHANGES.md)) / `spire-gym-standard-content-v1` |
+| Rules / content | `spire-gym-native-standard-rules-v10` (v1 until M34s-a; v2 for the autoplay free-play fix G-a4 and the Secret Technique/Weapon candidate order R-a1; v3 in M34s-b for the grid order of combat-local copies, I1-c, and the Stasis roll mapping, R1-b; v4 for the spire-3xq combat fixes; v5 for spire-0kr, The Courier's in-place restock, the Circlet shop price and duplicate-Circlet stacking; v6 for spire-d8g: victory effects on a Smoke Bomb escape; target-independent card costs, so every effect that reads a card's cost also sees it when no enemy is targetable, as in the original (CHANGES lists the effects); Time Warp's 12th card played by Distilled Chaos, directly or through a card it played, and the cleanup of cancelled queued cards; Meat on the Bone's threshold before the victory heals; Omamori on event transforms; an enemy dies once; Tomb of Lord Red Mask's gold with Ectoplasm; The Boot before the Heart's Invincible cap; queued repeats waiting behind an open selection; Nightmare after a start-of-turn Scry; and retained cards restored before end-of-turn exhaust effects; v7 for spire-d4h copy and top-card autoplay ordering; v8 for spire-sjh Slow and energy handling; v9 for deferred bounds and FTL damage; v10 for spire-dww, a seen Bronze Automaton in the creation profile, and spire-k79, up to 32,767 card identities per combat; see [CHANGES](../CHANGES.md)) / `spire-gym-standard-content-v1` |
 | Reward / seed adapter / RNG | `spire-gym-floor-key-terminal-reward-v1` / `spire-gym-run-u64-le-v1` / `spire-lab-rng-hmac-sha256-v1` |
 | Capacity preset / vocabulary manifest | `standard-default-v1` / `standard-vocab-v1` |
 | Compact observation (M38e, opt-in) | `spire-gym-standard-run-observation-compact-v1`, preset `standard-compact-v1`, fingerprint `633b9424be5070a2890b01725949447badba919c5c8c5bd798922f8c2d2a2b2d` at that preset ([below](#compact-observation-m38e)) |
@@ -297,7 +297,8 @@ companion rules, potion slots and entry bounds.
   input; M34s-c adds `bottled_cards`, `position` and recipe entries, [below](#tactical-starts-m34s-c)). Each entry: `id`, `character`, `ascension` (0–20), `encounter` (any row
   of the Standard setup table; its act is the setup act), optional `burning` (`strength`, `max_hp`, `metallicize` or
   `regeneration`; elite encounters only), `hp`, `max_hp` (≤ 999), `gold`, `deck` (1–999 `{card, upgrades, misc}`, with
-  entry-generated cards such as Mark of Pain's Wounds counted toward the engine's 999-card bound; an unordered multiset;
+  entry-generated cards such as Mark of Pain's Wounds counted toward the engine's 999-card bound: opening generation
+  up to the first published decision, while later play issues up to 32,767 identities; an unordered multiset;
   only values the engine runs: Searing Blow up to 73 upgrades, `misc` 0 except Genetic Algorithm 1–999 and Ritual Dagger
   15–3003), `relics` (the
   character's complete relic union, in acquisition order), `relic_counters` and `potions` (the slot count is 3, or 2 from
@@ -435,10 +436,13 @@ branch. A faulted branch's diagnostic view replays its accepted prefix.
 After a committed encode fault, replay can repeat the same `Capacity`;
 `actions()` remains readable and diagnostic reads spend no budget.
 
-The compact arena's retained-memory estimate uses 768 KiB of non-knowledge
+The compact arena's retained-memory estimate uses 832 KiB of non-knowledge
 heap per root Run and per live branch Run. The highest sampled Run retained
-372,632 bytes excluding public knowledge, measured across a 999-card start,
-sampled branches, forks and a high-generation rollout. The estimate covers
+408,113 bytes excluding public knowledge, measured across a 999-card start,
+sampled branches, forks, a high-generation rollout, and states past 999 card
+identities (1,024 published rows, a Mask branch extended past a full-view
+`combat_cards` overflow, retained purged copies). Larger states, which Mask
+branches can reach, are outside the measured envelope. The estimate covers
 that measured envelope plus structural arena accounting. Caller-owned
 outputs, Python wrappers and transient worker or encoder memory are outside
 the retained estimate. The dense arena's fixed accounting includes the new
@@ -1138,7 +1142,7 @@ the value the operation attempted.
 |---|---:|---|
 | `slow` | 2,147,483,647 | A completed play attempts to add a stack above the signed 32-bit maximum |
 | `generated_card_request` | 999 | One generation request exceeds the limit, for example Transmutation with 999 energy and Chemical X requests 1,001 |
-| `issued_combat_cards` | 999 | An operation attempts to issue the 1,000th identity, counting the starting combat deck and all previously issued identities |
+| `issued_combat_cards` | 32,767 (999 in a standalone `standard-combat-v1` opening) | An operation attempts to issue the 32,768th identity, counting the starting combat deck and all previously issued identities. A standalone entry's opening, through its first published decision, keeps the 999 limit |
 | `combat_card_identity` | 18,446,744,073,709,551,615 | The allocator attempts the next numeric identity above the unsigned 64-bit maximum |
 
 Native Run and standalone combat errors expose the value through

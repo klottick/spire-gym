@@ -33,6 +33,37 @@ entries are retained in [observation vocabulary history](docs/observation-vocabu
     - The two saved Corpse Explosion / Stasis Orb stress prefixes were recorded when every experienced Act 2 boss was
       Bronze Automaton. Their test now declares that history (Champ and Collector seen), which reproduces the same
       selection, so the saved actions replay unchanged.
+  - Fixed (spire-k79): a full-runtime combat could issue only 999 card identities (the starting deck plus every card
+    created since, never reused), so a legal long combat faulted with `issued_combat_cards` when it created its 1,000th
+    card. The original assigns each card a random identity and has no such cap. The runtime bound is now 32,767
+    (`issued_combat_cards`, limit 32,767), and ownership validation of full-runtime combats follows it. Allocating the
+    next identity no longer rescans every issued identity.
+    - **Unchanged limits:** the standalone `standard-combat-v1` entry still admits at most 999 identities for its
+      supplied deck plus opening generation up to the first published decision. An opening that would issue the
+      1,000th still faults with `issued_combat_cards` (limit 999), and the catalog still rejects such an entry with the
+      same message. A card first created by a player step after that decision (for example Toolbox's pick) counts
+      against the runtime bound. Legacy combats and scenarios, entry decks, positions, permanent decks and one
+      generation request (`generated_card_request`) keep their 999 bounds. The separate `combat_card_identity`
+      overflow is unchanged.
+    - **What a long combat reaches next:** in the demonstrated Standard fixtures, the observation's `combat_cards` rows
+      (1,024 in the dense layout and compact Bounds preset, 832 in compact Play) are reached first: a committed step
+      that publishes more rows is the existing typed `Capacity` fault (dense) or the post-step delivery fault with the
+      `Capacity` cause (compact). Other row, action or value limits can be reached first in other states.
+    - **Rules IDs:** the change is in the shared combat engine, so M10 (Heart, policy and Gym66
+      `ironclad-combat-v1`/`-v2`) advances to `spire-gym-native-m10-rules-v7` and M9 to `spire-gym-native-m9-rules-v8`;
+      older M9/M10 records fail closed. Standard joins the `spire-gym-native-standard-rules-v10` bump above. `combat-v1`
+      is exempt (it is not a full-runtime combat and cannot create cards). The diagnostic milestone IDs (M12–M25 and
+      `spire-gym-native-m21-watcher-combat-rules-v1`), outside the frozen family, are unchanged, as at earlier
+      shared-engine bumps.
+    - **Contract:** no schema, observation, descriptor or fingerprint change; Python API names, all 24 Standard and 12
+      legacy `FROZEN_REPLAY_DIGESTS`, the eight Heart pins above and `PublicRoot::digest()` values are unchanged (no
+      frozen trajectory reaches 1,000 identities). Every combat that never issues 1,000 identities behaves exactly as
+      before.
+    - **Search memory estimate:** compact search's per-Run retained-heap estimate rises from 768 KiB to 832 KiB (twice
+      the new measured peak of 408,113 bytes, rounded up to 64 KiB), measured on states with 1,024 published rows, a
+      Mask branch extended past a full-view `combat_cards` overflow, and retained purged copies. Dense search's 64 KiB
+      estimate is calibrated on ordinary decks and already did not cover 999-card states (about 390 KB per Run); it is
+      unchanged.
 
 ## 1.2.8 — effective at the commit tagged v1.2.8
 
