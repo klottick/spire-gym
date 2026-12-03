@@ -197,6 +197,10 @@ impl CompleteCombatStart{
 
 /// The total combat-card bound, including cards generated at entry.
 pub const STANDARD_COMBAT_MAX_DECK: usize = 999;
+/// spire-k79: a standalone Standard entry's deck plus the identities its native opening issues, through the first
+/// published decision, stays within 999; reaching the 1,000th is the opening's typed `issued_combat_cards` fault, as
+/// before the runtime limit was raised.
+pub(crate) const STANDARD_SUPPLIED_ENTRY_IDENTITIES: u32 = 999;
 pub const STANDARD_COMBAT_MAX_HP: u32 = 999;
 /// The card base-damage surface (Ritual Dagger and Searing Blow).
 const CARD_BASE_DAMAGE_MAX: i32 = 3003;

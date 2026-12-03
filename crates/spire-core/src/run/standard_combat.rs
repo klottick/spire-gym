@@ -123,7 +123,8 @@ impl Run {
         let position=self.state.combat_position.take();
         let overrides=position.as_ref().map(|p|p.setup_overrides()).unwrap_or_default();
         // A setup override the rolled formation cannot take is a position rejection (final review I1), never a Run fault.
-        let transition=self.enter_owned_with(scope.encounter,CombatOrigin::Training{kind},&overrides).map_err(|e|match e{
+        // spire-k79: a supplied entry's deck plus opening generation stays within 999 (`STANDARD_SUPPLIED_ENTRY_IDENTITIES`).
+        let transition=self.enter_owned_with_opening_limit(scope.encounter,CombatOrigin::Training{kind},&overrides,super::training::STANDARD_SUPPLIED_ENTRY_IDENTITIES).map_err(|e|match e{
             RunError::Unsupported(m) if !overrides.is_empty()&&[crate::combat::enemies::OVERRIDE_SLOT_ERROR,crate::combat::enemies::OVERRIDE_HP_ERROR].contains(&m)
                 =>StandardStartError::Position(crate::combat::position::PositionError::Input(m)),
             e=>StandardStartError::Run(e),

@@ -19,7 +19,7 @@ fn ownership(c: &Combat, s: &Scenario) {
     let cards: Vec<_> = c.state.piles.hand.iter().chain(&c.state.piles.draw).chain(&c.state.piles.discard).chain(&c.state.piles.exhaust).chain(c.state.in_play.iter()).collect();
     assert_eq!(cards.len(), expected.len());
     assert_eq!(cards.into_iter().map(|c| (c.handle(), c.legacy().unwrap().clone())).collect::<std::collections::BTreeMap<_,_>>(), expected);
-    assert_eq!(c.state.card_ids_issued, expected.keys().cloned().collect());
+    assert_eq!(c.state.card_ids_issued, expected.keys().cloned().collect::<std::collections::BTreeSet<_>>());
 }
 #[test]
 fn two_turn_victories() {

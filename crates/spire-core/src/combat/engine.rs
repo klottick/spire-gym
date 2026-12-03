@@ -487,6 +487,15 @@ impl Combat {
     pub fn enter_with_public_knowledge(entry: CombatEntry,
         item_context: &mut Option<crate::items::CombatItemContext>, public_knowledge: bool)
         -> Result<Self, CombatEntryFailure> {
+        Self::enter_with_opening_limit(entry, item_context, public_knowledge, super::model::ISSUED_COMBAT_CARDS_LIMIT)
+    }
+
+    /// `enter_with_public_knowledge` whose native opening (through the first published decision) issues at most
+    /// `opening_issue_limit` identities (spire-k79: 999 for a standalone Standard entry, preserving its supplied-entry
+    /// bound and its typed retained opening fault). The runtime limit applies from the opening boundary on.
+    pub(crate) fn enter_with_opening_limit(entry: CombatEntry,
+        item_context: &mut Option<crate::items::CombatItemContext>, public_knowledge: bool, opening_issue_limit: u32)
+        -> Result<Self, CombatEntryFailure> {
         if let Some(items) = item_context.as_ref() {
             crate::items::validate_combat_inventory(items,entry.setup.character).map_err(CombatEntryFailure::Rejected)?;
         }
@@ -564,6 +573,7 @@ impl Combat {
         // M40c: the opening rolls' public inputs, recorded once the item context (Runic Dome) is installed below.
         let openings=setup.enemies.iter().map(|e|(e.instance_id.clone(),e.enemy_id,e.opening.clone())).collect::<Vec<_>>();
         let mut combat = Self::build_full(setup, rng);
+        combat.state.card_ids_issued.set_issue_limit(opening_issue_limit);
         combat.state.knowledge.maintained = public_knowledge;
         if source_character!=crate::content::Character::Defect&&combat.state.character.orb_slots.is_empty()&&item_context.as_ref().is_some_and(|items|items.complete_items()&&items.owns_relic(crate::content::RelicId::PrismaticShard)){combat.state.character.orb_slots.resize(1,None);}
         if source_character==crate::content::Character::Defect||entry.cards.iter().any(|card|super::generation::needs_character(card.id))||item_context.as_ref().is_some_and(|items|items.shared_generated_profile()||items.m21_profile()||items.complete_cards()){combat.state.silent.source_character=Some(source_character);}
@@ -723,6 +733,9 @@ impl Combat {
             combat.refresh_legacy_cache();
             return Err(CombatEntryFailure::Faulted { combat: Box::new(combat), fault });
         }
+        // spire-k79: the opening ends at its first published decision; later work issues up to the runtime limit. A
+        // faulted opening keeps its limit: that combat is frozen and never allocates again.
+        combat.state.card_ids_issued.set_issue_limit(super::model::ISSUED_COMBAT_CARDS_LIMIT);
         combat.refresh_legacy_cache();
         super::observe::capture_boundary(&combat,CombatBoundaryKind::Entry);
         Ok(combat)
@@ -1593,7 +1606,7 @@ impl Combat {
         let player_full_powers=setup.player_powers.into_iter().filter(|p|p.id.0!="focus").collect();
         Self { legacy_cache: Piles { hand: vec![], draw: vec![], discard: vec![], exhaust: vec![] },
             state: State { content_id: CONTENT_ID.into(), phase: Phase::Decision, turn: 1,
-                player: setup.player, enemies, piles: OwnedPiles::default(), card_ids_issued: BTreeSet::new(),
+                player: setup.player, enemies, piles: OwnedPiles::default(), card_ids_issued: Default::default(),
                 rng, pending: VecDeque::new(), current: None, in_play: None, resolved_effects: 0,
                  public: PublicKnowledge { revealed_order: vec![],known_draw:vec![],known_draw_bottom:vec![] }, outcome: None, fault: None,
                 hp_before_healing: None, hp_after_cleanup: None, full_runtime: true, ascension, pending_selection: None,temporary_retain:None,nightmare_templates:vec![],next_nightmare_installation_id:1,
